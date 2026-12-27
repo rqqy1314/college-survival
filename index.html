@@ -1019,8 +1019,9 @@
 
   let state = {
     phase: 'prologue', // prologue | draft | play | end
+    mode: 'normal', // normal | hard
     prologue: null,
-    day: 1, money: 100, energy: 68, mood: 65,
+    day: 1, money: 100, energy: 80, mood: 75,
     talents: [], bonds: [], bag: [], logs: [], history: [], queue: [],
     luckyCount: 0, totalSpent: 0, totalEarned: 0, revived: false,
     rerollsLeft: 3, draftPool: [], selectedIds: []
@@ -1090,12 +1091,12 @@
     if (mode === 'boss') storyCard.classList.add('boss-glow');
   }
 
-  // 1. 开局苦主惨案序章
-  function showPrologue() {
+  // 1. 开局苦主惨案序章（支持普通 / 地狱双难度选择）
+  function showPrologue(defaultMode = 'normal') {
     const p = PROLOGUES[rnd(0, PROLOGUES.length - 1)];
     state = {
-      phase: 'prologue', prologue: p,
-      day: 1, money: 100, energy: 68, mood: 65,
+      phase: 'prologue', mode: defaultMode, prologue: p,
+      day: 1, money: 100, energy: defaultMode === 'hard' ? 68 : 80, mood: defaultMode === 'hard' ? 65 : 75,
       talents: [], bonds: [], bag: [], logs: [], history: [], queue: [],
       luckyCount: 0, totalSpent: 0, totalEarned: 0, revived: false,
       rerollsLeft: 3, draftPool: [], selectedIds: []
@@ -1119,18 +1120,30 @@
     sceneTitle.textContent = p.title;
     sceneDesc.textContent = p.desc;
     prologueQuote.style.display = 'block';
-    prologueQuote.innerHTML = `${p.quote}<br><b style="color:#fde047;">⚠️ 生存铁律：每天过夜固定消耗基础饭钱 -¥4、体力 -5、心态 -3，余额/体力/心态任一项归零当场出局！</b>`;
+    prologueQuote.innerHTML = `${p.quote}<br><b style="color:#fde047;">⚠️ 生存铁律：每天过夜自动扣基础饭钱、体力与心态，任一项归零即刻出局！</b>`;
 
     choicesEl.innerHTML = '';
-    const btn = document.createElement('button');
-    btn.className = 'choice-btn cta';
-    btn.textContent = '💔 含泪接受 ¥100，抽取 3 个保命天赋';
-    btn.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      sfx('tap');
+    const normalBtn = document.createElement('button');
+    normalBtn.className = 'choice-btn cta';
+    normalBtn.textContent = '🟢 普通模式开局（每日 -¥2.5 / -3体 / -2心）';
+    normalBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); sfx('tap');
+      state.mode = 'normal'; state.energy = 80; state.mood = 75;
       showTalentDraft();
     });
-    choicesEl.appendChild(btn);
+
+    const hardBtn = document.createElement('button');
+    hardBtn.className = 'choice-btn';
+    hardBtn.style.cssText = 'background:linear-gradient(135deg,rgba(225,29,72,0.32),rgba(159,18,57,0.22));border-color:rgba(244,63,94,0.75);justify-content:center;text-align:center;';
+    hardBtn.innerHTML = `<div class="choice-text" style="text-align:center;"><div class="choice-main" style="color:#fda4af;">🔥 地狱折磨模式（95%活不过20天）</div><div class="choice-sub" style="color:#fecdd3;">每日硬扣 -¥4 / -5体力 / -3心态 ｜ 初始 68体 65心</div></div>`;
+    hardBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); sfx('bad');
+      state.mode = 'hard'; state.energy = 68; state.mood = 65;
+      showTalentDraft();
+    });
+
+    choicesEl.appendChild(normalBtn);
+    choicesEl.appendChild(hardBtn);
   }
 
   // 2. 六品级42天赋 5选3 + 刷新3次
@@ -1173,6 +1186,11 @@
       state.rerollsLeft -= 1;
       state.selectedIds = [];
       state.draftPool = pickWeightedTalents(5);
+      // 第3次（最后一次）刷新保底至少出1张紫/金/红高品级卡
+      if (state.rerollsLeft === 0 && !state.draftPool.some((x) => x.tier === 'purple' || x.tier === 'gold' || x.tier === 'red')) {
+        const highPool = TALENTS.filter((x) => x.tier === 'purple' || x.tier === 'gold' || x.tier === 'red');
+        state.draftPool[0] = highPool[rnd(0, highPool.length - 1)];
+      }
       const hasHigh = state.draftPool.some((x) => x.tier === 'gold' || x.tier === 'red');
       sfx(hasHigh ? 'lucky' : 'tap');
       if (hasHigh) burst(28, ['#fde047', '#fb7185', '#c084fc']);
@@ -1201,10 +1219,12 @@
     state.selectedIds = [];
     prologueQuote.style.display = 'none';
     sceneAvatar.style.display = 'none';
-    sceneTag.className = 'scene-tag gold';
-    sceneTag.textContent = '42 天赋 · 六品级抽卡';
+    sceneTag.className = 'scene-tag ' + (state.mode === 'hard' ? 'red' : 'gold');
+    sceneTag.textContent = state.mode === 'hard' ? '🔥 地狱模式 · 42天赋抽卡' : '🟢 普通模式 · 42天赋抽卡';
     sceneTitle.textContent = '勾选 3 个天赋活过 30 天';
-    sceneDesc.textContent = '每天固定扣 ¥4 饭钱、5 体力、3 心态！可刷新 3 次搏金红卡。';
+    sceneDesc.textContent = state.mode === 'hard'
+      ? '🔥 地狱难度：每天固定扣 ¥4 饭钱、5 体力、3 心态！第3次刷新保底高品卡。'
+      : '🟢 普通难度：每天固定扣 ¥2.5 饭钱、3 体力、2 心态！第3次刷新保底高品卡。';
     renderDraftUI();
   }
 
@@ -1301,7 +1321,7 @@
     g.fillText('《100块活一个月 · 大学生生存战绩》', 360, 92);
 
     g.fillStyle = '#94a3b8'; g.font = '22px sans-serif';
-    g.fillText(`开局惨案：${state.prologue.name} ｜ ${badge}`, 360, 138);
+    g.fillText(`${state.mode === 'hard' ? '🔥 地狱模式' : '🟢 普通模式'} ｜ ${state.prologue.name} ｜ ${badge}`, 360, 138);
 
     // 大印章评级
     g.fillStyle = '#fb923c'; g.font = '900 130px sans-serif';
@@ -1399,8 +1419,11 @@
 
     const btn = document.createElement('button');
     btn.className = 'choice-btn cta';
-    btn.textContent = isWin ? '🔁 再挑战一次' : '🔁 不服气再战';
-    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); sfx('tap'); showPrologue(); });
+    btn.textContent = (isWin && state.mode === 'normal') ? '🔥 挑战地狱折磨模式' : (isWin ? '🔁 再挑战一次' : '🔁 不服气再战');
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); sfx('tap');
+      showPrologue(isWin && state.mode === 'normal' ? 'hard' : 'normal');
+    });
 
     row.appendChild(posterBtn);
     row.appendChild(btn);
@@ -1439,11 +1462,12 @@
     if (res.earn && dm > 0 && hasBond('capitalist')) dm *= 1.4;
     if (dm === 0 && hasBond('freeload')) { do_ += 5; de += 3; }
 
-    // 地狱生存日常消耗：每天基础饭钱 -¥4、体力 -5（特种兵-3）、心态 -3
-    const baseCost = hasTalent('r1') ? -2.5 : -4;
+    // 按难度扣除每日基础消耗
+    const isHard = state.mode === 'hard';
+    const baseCost = isHard ? (hasTalent('r1') ? -2.5 : -4) : (hasTalent('r1') ? -1 : -2.5);
     dm = Math.round((dm + baseCost) * 10) / 10;
-    de -= hasBond('soldier') ? 3 : 5;
-    do_ -= 3;
+    de -= isHard ? (hasBond('soldier') ? 3 : 5) : (hasBond('soldier') ? 2 : 3);
+    do_ -= isHard ? 3 : 2;
 
     if (dm < 0) state.totalSpent += Math.abs(dm);
     if (dm > 0) state.totalEarned += dm;
