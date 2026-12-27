@@ -347,6 +347,14 @@
   .t-head { font-size: 12.5px; font-weight: 900; display: flex; align-items: center; gap: 5px; }
   .t-badge { font-size: 9.5px; padding: 1px 5px; border-radius: 4px; background: rgba(0, 0, 0, 0.32); }
   .t-desc { font-size: 10.5px; color: #cbd5e1; margin-top: 1px; line-height: 1.3; }
+  .t-lock {
+    padding: 4px 7px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(15, 23, 42, 0.65); color: #94a3b8; font-size: 11px; font-weight: 800;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .t-lock.locked {
+    background: rgba(250, 204, 21, 0.25); border-color: #fde047; color: #fde047;
+  }
 
   .feedback-banner {
     margin-top: 9px; width: 100%; padding: 7px 10px; border-radius: 10px;
@@ -543,9 +551,11 @@
     { key: 's_rank',   icon: '🎖️', name: 'S 理财天花板', hint: '活满30天，余额 ¥40~79' },
     { key: 'a_rank',   icon: '😅', name: 'A 稳健生存大师', hint: '活满30天，余额 ¥15~39' },
     { key: 'b_rank',   icon: '🫠', name: 'B 极限卡线苟王', hint: '活满30天，余额 ¥0~14' },
-    { key: 'fail_m',   icon: '💸', name: 'F 当场破产', hint: '半路余额跌破 ¥0 出局' },
-    { key: 'fail_e',   icon: '🚑', name: 'D 饿晕早八路', hint: '半路体力归零出局' },
-    { key: 'fail_o',   icon: '🤡', name: 'C 心态彻底崩盘', hint: '半路心态归零出局' }
+    { key: 'fail_m',     icon: '💸', name: 'F 当场破产', hint: '半路余额跌破 ¥0 出局' },
+    { key: 'fail_e',     icon: '🚑', name: 'D 饿晕早八路', hint: '半路体力归零出局' },
+    { key: 'fail_o',     icon: '🤡', name: 'C 心态彻底崩盘', hint: '半路心态归零出局' },
+    { key: 'win_coward', icon: '🐔', name: '懦夫通关勋章', hint: '在🐔懦夫模式下活满30天' },
+    { key: 'win_hard',   icon: '🔥', name: '地狱通关勋章', hint: '在🔥地狱折磨模式下活满30天' }
   ];
 
   const copySaveBtn = document.getElementById('copy-save-btn');
@@ -595,7 +605,7 @@
   }
   function updateCodexBtn() {
     const count = Object.keys(loadCodex()).filter((k) => memoryCodex[k] > 0).length;
-    codexBtn.textContent = `🏆 图鉴 (${count}/12)`;
+    codexBtn.textContent = `🏆 图鉴 (${count}/${CODEX_LIST.length})`;
   }
   function renderCodexModal() {
     const data = loadCodex();
@@ -1096,19 +1106,22 @@
 
   let state = {
     phase: 'prologue', // prologue | draft | play | end
-    mode: 'normal', // normal | hard
+    mode: 'normal', // normal | hard | coward
     prologue: null,
     day: 1, money: 100, energy: 80, mood: 75,
     talents: [], bonds: [], bag: [], logs: [], history: [], queue: [],
     luckyCount: 0, totalSpent: 0, totalEarned: 0, revived: false,
-    rerollsLeft: 3, draftPool: [], selectedIds: []
+    rerollsLeft: 3, draftPool: [], selectedIds: [], lockedIds: []
   };
+
+  function getMaxLocks() { return state.mode === 'coward' ? 3 : state.mode === 'normal' ? 1 : 0; }
+  function getMaxRerolls() { return state.mode === 'coward' ? 5 : 3; }
 
   function hasTalent(id) { return state.talents.some((t) => t.id === id); }
   function hasBond(id) { return state.bonds.some((b) => b.id === id); }
 
-  function pickWeightedTalents(count) {
-    const picked = [], used = new Set();
+  function pickWeightedTalents(count, excludeIds = []) {
+    const picked = [], used = new Set(excludeIds);
     while (picked.length < count) {
       const total = TALENTS.reduce((acc, t) => acc + (used.has(t.id) ? 0 : TIER_META[t.tier].weight), 0);
       let r = Math.random() * total;
@@ -1262,8 +1275,10 @@
     renderHUD();
     talentPoolEl.style.display = 'flex';
     talentPoolEl.innerHTML = '';
+    const maxLocks = getMaxLocks();
     state.draftPool.forEach((t) => {
       const sel = state.selectedIds.includes(t.id);
+      const isLocked = state.lockedIds.includes(t.id);
       const item = document.createElement('div');
       item.className = `talent-item t-${t.tier}` + (sel ? ' selected' : '');
       item.innerHTML = `
@@ -1272,7 +1287,19 @@
           <div class="t-head"><span class="t-badge">${TIER_META[t.tier].label}</span>${t.name}</div>
           <div class="t-desc">${t.desc}</div>
         </div>
+        ${maxLocks > 0 ? `<button class="t-lock ${isLocked ? 'locked' : ''}" type="button">${isLocked ? '🔒已锁' : '🔓锁定'}</button>` : ''}
       `;
+      const lockBtn = item.querySelector('.t-lock');
+      if (lockBtn) {
+        lockBtn.addEventListener('pointerdown', (e) => {
+          e.preventDefault(); e.stopPropagation(); sfx('tap');
+          const li = state.lockedIds.indexOf(t.id);
+          if (li > -1) state.lockedIds.splice(li, 1);
+          else if (state.lockedIds.length < maxLocks) state.lockedIds.push(t.id);
+          else { state.lockedIds.shift(); state.lockedIds.push(t.id); }
+          renderDraftUI();
+        });
+      }
       item.addEventListener('pointerdown', (e) => {
         e.preventDefault(); sfx('tap');
         const idx = state.selectedIds.indexOf(t.id);
@@ -1295,12 +1322,16 @@
       e.preventDefault();
       if (state.rerollsLeft <= 0) return;
       state.rerollsLeft -= 1;
-      state.selectedIds = [];
-      state.draftPool = pickWeightedTalents(5);
-      // 第3次（最后一次）刷新保底至少出1张紫/金/红高品级卡
+      const lockedTalents = state.draftPool.filter((x) => state.lockedIds.includes(x.id));
+      const lockedOnlyIds = lockedTalents.map((x) => x.id);
+      const needCount = Math.max(0, 5 - lockedTalents.length);
+      state.draftPool = [...lockedTalents, ...pickWeightedTalents(needCount, lockedOnlyIds)];
+      state.selectedIds = [...lockedOnlyIds].slice(0, 3);
+      // 最后一次刷新保底至少出1张紫/金/红高品级卡
       if (state.rerollsLeft === 0 && !state.draftPool.some((x) => x.tier === 'purple' || x.tier === 'gold' || x.tier === 'red')) {
-        const highPool = TALENTS.filter((x) => x.tier === 'purple' || x.tier === 'gold' || x.tier === 'red');
-        state.draftPool[0] = highPool[rnd(0, highPool.length - 1)];
+        const highPool = TALENTS.filter((x) => (x.tier === 'purple' || x.tier === 'gold' || x.tier === 'red') && !state.draftPool.some((p) => p.id === x.id));
+        const replaceIdx = lockedTalents.length < 5 ? lockedTalents.length : 4;
+        if (highPool.length) state.draftPool[replaceIdx] = highPool[rnd(0, highPool.length - 1)];
       }
       const hasHigh = state.draftPool.some((x) => x.tier === 'gold' || x.tier === 'red');
       sfx(hasHigh ? 'lucky' : 'tap');
@@ -1326,18 +1357,20 @@
 
   function showTalentDraft() {
     state.phase = 'draft';
+    state.rerollsLeft = getMaxRerolls();
     state.draftPool = pickWeightedTalents(5);
     state.selectedIds = [];
+    state.lockedIds = [];
     prologueQuote.style.display = 'none';
     sceneAvatar.style.display = 'none';
     sceneTag.className = 'scene-tag ' + (state.mode === 'hard' ? 'red' : 'gold');
-    sceneTag.textContent = state.mode === 'hard' ? '🔥 地狱模式 · 42天赋抽卡' : state.mode === 'coward' ? '🐔 懦夫模式 · 明牌抽卡' : '🟢 普通模式 · 42天赋抽卡';
+    sceneTag.textContent = state.mode === 'hard' ? '🔥 地狱模式 · 刷3次/不可锁' : state.mode === 'coward' ? '🐔 懦夫模式 · 刷5次/锁3个' : '🟢 普通模式 · 刷3次/锁1个';
     sceneTitle.textContent = '勾选 3 个天赋活过 30 天';
     sceneDesc.textContent = state.mode === 'hard'
-      ? '🔥 地狱难度：每天固定扣 ¥4 饭钱、5 体力、3 心态！第3次刷新保底高品卡。'
+      ? '🔥 地狱难度：每天扣 ¥4/5体/3心！可刷 3 次（不可锁定词条）。'
       : state.mode === 'coward'
-        ? '🐔 懦夫模式：选项会直接标明属性增减（数值已偏移防抄作业），敢不敢赢完去打普通？'
-        : '🟢 普通难度：每天固定扣 ¥2.5 饭钱、2 体力、2 心态！第3次刷新保底高品卡。';
+        ? '🐔 懦夫模式：明牌显示属性！可刷 5 次、最多锁 3 个词条。'
+        : '🟢 普通难度：每天扣 ¥2.5/2体/2心！可刷 3 次、最多锁 1 个词条。';
     renderDraftUI();
   }
 
@@ -1486,7 +1519,9 @@
 
   function showEnding(rank, badge, title, isWin, codexKey) {
     state.phase = 'end';
-    const isNewUnlock = codexKey ? unlockCodex(codexKey) : false;
+    let isNewUnlock = codexKey ? unlockCodex(codexKey) : false;
+    if (isWin && state.mode === 'coward' && unlockCodex('win_coward')) isNewUnlock = true;
+    if (isWin && state.mode === 'hard' && unlockCodex('win_hard')) isNewUnlock = true;
     renderHUD();
     popCard(isWin ? 'lucky' : 'tragic');
     if (isWin) { sfx('lucky'); burst(75, ['#fde047', '#34d399', '#38bdf8', '#fb7185']); }
@@ -1514,9 +1549,10 @@
     endingComment.style.display = 'block';
     endingComment.textContent = commentText;
     endingLog.style.display = 'block';
-    endingLog.innerHTML = state.logs.length
+    const saveTip = isNewUnlock ? `<br><span style="color:#7dd3fc;">🔑 首次解锁已自动存本地！换设备/清缓存前记得点「🏆 图鉴」复制存档码防丢失。</span>` : '';
+    endingLog.innerHTML = (state.logs.length
       ? `<b>📌 本局关键操作：</b><br>` + state.logs.slice(0, 2).map((l) => `· ${l}`).join('<br>')
-      : `<b>📌 提示：</b>点右上角「📜 历程」可复盘每一天的选择！`;
+      : `<b>📌 提示：</b>点右上角「📜 历程」可复盘每一天的选择！`) + saveTip;
 
     feedbackBanner.classList.remove('show');
     choicesEl.innerHTML = '';
@@ -1748,12 +1784,20 @@
         preRes.m = preRes.m !== 0 ? Math.round((preRes.m + (preRes.m > 0 ? -1.5 : 1)) * 10) / 10 : 0;
         preRes.e = preRes.e !== 0 ? preRes.e + (preRes.e > 0 ? -2 : 2) : 0;
         preRes.o = preRes.o !== 0 ? preRes.o + (preRes.o > 0 ? -2 : 1) : 0;
-        const preview = [];
-        if (preRes.m) preview.push(`💰${preRes.m > 0 ? '+' : ''}¥${preRes.m}`);
-        if (preRes.e) preview.push(`⚡${preRes.e > 0 ? '+' : ''}${preRes.e}`);
-        if (preRes.o) preview.push(`😄${preRes.o > 0 ? '+' : ''}${preRes.o}`);
+        // 将每日必扣基础消耗（-¥2.5 / -2体力 / -2心态）一并计入明牌预览
+        const baseM = hasTalent('r1') ? -1 : -2.5;
+        const baseE = hasBond('soldier') ? -1 : -2;
+        const baseO = -2;
+        const netM = Math.round((preRes.m + baseM) * 10) / 10;
+        const netE = preRes.e + baseE;
+        const netO = preRes.o + baseO;
+        const preview = [
+          `💰${netM >= 0 ? '+' : ''}¥${netM}`,
+          `⚡${netE >= 0 ? '+' : ''}${netE}`,
+          `😄${netO >= 0 ? '+' : ''}${netO}`
+        ];
         if (preRes.addItem) preview.push(`🎒得道具`);
-        subHtml = `<div class="choice-sub" style="color:#7dd3fc;">🐔 懦夫剧透：${preview.join(' ｜ ') || '无直接变化'}</div>`;
+        subHtml = `<div class="choice-sub" style="color:#7dd3fc;">🐔 含每日必扣：${preview.join(' ｜ ')}</div>`;
       }
       btn.innerHTML = `
         <div class="choice-key">${key}</div>
