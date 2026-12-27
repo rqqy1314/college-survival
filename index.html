@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>100块活一个月 · 大学生生存挑战</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #090e1d;
+    color: #f8fafc;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    touch-action: manipulation;
+  }
+
+  .bg-glow {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background:
+      radial-gradient(circle at 18% 15%, rgba(99, 102, 241, 0.25) 0%, transparent 45%),
+      radial-gradient(circle at 82% 78%, rgba(244, 63, 94, 0.16) 0%, transparent 48%),
+      linear-gradient(180deg, #090e1d 0%, #10172b 52%, #070b16 100%);
+  }
+
+  .bg-grid {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    opacity: 0.13;
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+    background-size: 26px 26px;
+    mask-image: radial-gradient(circle at center, black 40%, transparent 90%);
+  }
+
+  #fx-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  /* 手机全屏居中适配（兼容微信/QQ/浏览器/抖音） */
+  .app {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+    padding: max(20px, env(safe-area-inset-top) + 12px) 16px max(24px, env(safe-area-inset-bottom) + 16px) 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .top-strip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .day-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #e2e8f0;
+    flex-shrink: 0;
+  }
+  .day-pill span { color: #fde047; }
+
+  .talent-strip {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    gap: 4px;
+    overflow: hidden;
+    justify-content: center;
+  }
+
+  .mini-t {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 6px;
+    border-radius: 999px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 33%;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+  }
+
+  .mute-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* 6品级色系 */
+  .t-white  { color: #e2e8f0; border-color: rgba(203, 213, 225, 0.35); background: rgba(148, 163, 184, 0.12); }
+  .t-green  { color: #86efac; border-color: rgba(74, 222, 128, 0.48); background: rgba(34, 197, 94, 0.14); }
+  .t-blue   { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.55); background: rgba(14, 165, 233, 0.15); }
+  .t-purple { color: #d8b4fe; border-color: rgba(192, 132, 252, 0.65); background: rgba(147, 51, 234, 0.18); }
+  .t-gold   { color: #fde047; border-color: rgba(250, 204, 21, 0.78); background: rgba(234, 179, 8, 0.2); box-shadow: 0 0 12px rgba(250, 204, 21, 0.18); }
+  .t-red    { color: #fda4af; border-color: rgba(244, 63, 94, 0.88); background: linear-gradient(135deg, rgba(225, 29, 72, 0.28), rgba(245, 158, 11, 0.18)); box-shadow: 0 0 16px rgba(244, 63, 94, 0.3); }
+
+  .hud {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 6px;
+  }
+
+  .stat-card {
+    position: relative;
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 13px;
+    padding: 6px 8px;
+  }
+
+  .stat-head { display: flex; justify-content: space-between; font-size: 10px; color: #94a3b8; }
+  .stat-val { margin-top: 1px; font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .stat-val.money { color: #fde047; }
+  .stat-val.energy { color: #34d399; }
+  .stat-val.mood { color: #38bdf8; }
+  .stat-val.danger { color: #fb7185; animation: pulseDanger 0.75s infinite alternate; }
+  @keyframes pulseDanger { from { opacity: 1; } to { opacity: 0.55; } }
+
+  .mini-bar { margin-top: 4px; width: 100%; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+  .mini-fill { height: 100%; border-radius: 999px; transition: width 0.32s ease; }
+
+  .float-delta {
+    position: absolute; right: 6px; top: -4px;
+    font-size: 12px; font-weight: 900; pointer-events: none;
+    animation: floatUp 0.9s ease-out forwards; z-index: 10;
+  }
+  .float-delta.pos { color: #4ade80; }
+  .float-delta.neg { color: #fb7185; }
+  @keyframes floatUp {
+    0% { opacity: 0; transform: translateY(8px); }
+    20% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-20px); }
+  }
+
+  .bag-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 11px; padding: 4px 8px; min-height: 28px;
+  }
+  .bag-label { font-size: 10.5px; color: #94a3b8; flex-shrink: 0; }
+  .bag-items { flex: 1; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-start; }
+  .item-chip {
+    padding: 2px 7px; border-radius: 999px;
+    background: rgba(250, 204, 21, 0.15); border: 1px solid rgba(250, 204, 21, 0.4);
+    color: #fef08a; font-size: 10.5px; font-weight: 700;
+  }
+  .item-empty { font-size: 10.5px; color: #64748b; }
+
+  .history-btn {
+    padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.14); color: #bae6fd;
+    font-size: 10.5px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+  }
+
+  /* 当日结果反馈标签组 */
+  .delta-pills {
+    margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 7px;
+  }
+  .d-pill {
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 900;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+  .d-pill.pos { background: rgba(34, 197, 94, 0.18); border-color: rgba(74, 222, 128, 0.5); color: #86efac; }
+  .d-pill.neg { background: rgba(244, 63, 94, 0.18); border-color: rgba(251, 113, 133, 0.5); color: #fda4af; }
+  .d-pill.item { background: rgba(250, 204, 21, 0.18); border-color: rgba(250, 204, 21, 0.55); color: #fde047; }
+
+  /* 生存历程抽屉 */
+  .history-modal {
+    position: fixed; inset: 0; z-index: 30;
+    background: rgba(5, 8, 18, 0.82); backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center; padding: 20px 16px;
+  }
+  .history-modal.open { display: flex; }
+  .history-box {
+    width: 100%; max-width: 420px; max-height: 76vh;
+    background: #11182c; border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .history-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 15px; font-weight: 900; color: #fde047;
+  }
+  .history-close {
+    padding: 4px 10px; border-radius: 999px; border: none;
+    background: rgba(255, 255, 255, 0.12); color: #f8fafc; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .history-list {
+    flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px;
+  }
+  .h-row {
+    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px; padding: 8px 10px; text-align: left; font-size: 11.5px; line-height: 1.5;
+  }
+  .h-day { font-weight: 900; color: #7dd3fc; margin-bottom: 2px; }
+  .h-pick { color: #fde68a; font-weight: 700; }
+  .h-res { color: #cbd5e1; margin-top: 2px; }
+  .h-stat { margin-top: 3px; font-size: 10.5px; color: #94a3b8; }
+
+  /* 核心主卡片 */
+  .story-card {
+    flex: 1; min-height: 0;
+    background: linear-gradient(165deg, rgba(30, 41, 59, 0.94) 0%, rgba(15, 23, 42, 0.98) 100%);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 20px; padding: 14px 13px;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center; box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5); overflow-y: auto;
+  }
+  .story-card.pop-in { animation: cardPop 0.24s cubic-bezier(.22,1,.36,1); }
+  .story-card.lucky-glow { border-color: rgba(250, 204, 21, 0.65); }
+  .story-card.tragic-glow { border-color: rgba(244, 63, 94, 0.6); box-shadow: 0 0 32px rgba(244, 63, 94, 0.18); }
+
+  @keyframes cardPop {
+    from { opacity: 0.45; transform: translateY(7px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .scene-tag {
+    padding: 3px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 800;
+    background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #7dd3fc; margin-bottom: 8px;
+  }
+  .scene-tag.gold { background: rgba(250, 204, 21, 0.18); border-color: rgba(250, 204, 21, 0.5); color: #fde047; }
+  .scene-tag.red  { background: rgba(244, 63, 94, 0.2); border-color: rgba(244, 63, 94, 0.55); color: #fda4af; }
+
+  .scene-avatar {
+    width: 62px; height: 62px; border-radius: 18px;
+    background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.15);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px; margin-bottom: 8px;
+  }
+
+  .scene-title { font-size: 18px; font-weight: 900; color: #ffffff; margin-bottom: 6px; }
+  .scene-desc { font-size: 12.8px; line-height: 1.62; color: #cbd5e1; max-width: 325px; }
+
+  .prologue-quote {
+    margin-top: 10px; width: 100%;
+    background: rgba(244, 63, 94, 0.1); border-left: 3px solid #fb7185;
+    border-radius: 8px; padding: 8px 10px;
+    font-size: 12px; color: #fecdd3; text-align: left; line-height: 1.5;
+  }
+
+  /* 抽卡列表 */
+  .talent-pool { width: 100%; display: flex; flex-direction: column; gap: 6px; margin-top: 8px; text-align: left; }
+  .talent-item {
+    width: 100%; border-radius: 12px; padding: 7px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    display: flex; align-items: center; gap: 8px; cursor: pointer;
+  }
+  .talent-item:active { transform: scale(0.98); }
+  .talent-item.selected { outline: 2px solid #fde047; box-shadow: 0 0 14px rgba(250, 204, 21, 0.32); }
+  .t-check {
+    width: 19px; height: 19px; border-radius: 6px; border: 1.5px solid rgba(255, 255, 255, 0.35);
+    display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; flex-shrink: 0;
+  }
+  .talent-item.selected .t-check { background: #fde047; border-color: #fde047; color: #090e1d; }
+  .t-info { flex: 1; min-width: 0; }
+  .t-head { font-size: 12.5px; font-weight: 900; display: flex; align-items: center; gap: 5px; }
+  .t-badge { font-size: 9.5px; padding: 1px 5px; border-radius: 4px; background: rgba(0, 0, 0, 0.32); }
+  .t-desc { font-size: 10.5px; color: #cbd5e1; margin-top: 1px; line-height: 1.3; }
+
+  .feedback-banner {
+    margin-top: 9px; width: 100%; padding: 7px 10px; border-radius: 10px;
+    background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.25);
+    font-size: 11.5px; line-height: 1.42; color: #e2e8f0; display: none;
+  }
+  .feedback-banner.show { display: block; }
+  .feedback-banner.lucky { background: rgba(250, 204, 21, 0.14); border-color: rgba(250, 204, 21, 0.48); color: #fef08a; }
+
+  /* 结局战绩卡 */
+  .rank-stamp {
+    font-size: 40px; font-weight: 900; line-height: 1;
+    background: linear-gradient(135deg, #fde047 0%, #f97316 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 3px;
+  }
+  .summary-grid { margin-top: 8px; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .summary-item { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 5px 6px; font-size: 10px; color: #94a3b8; }
+  .summary-item b { display: block; margin-top: 1px; font-size: 13px; color: #f8fafc; }
+  .ending-comment {
+    margin-top: 8px; width: 100%; text-align: left;
+    background: rgba(255, 255, 255, 0.04); border-left: 3px solid #fde047;
+    border-radius: 8px; padding: 7px 9px; font-size: 11px; line-height: 1.5; color: #e2e8f0;
+  }
+  .ending-log { margin-top: 6px; width: 100%; text-align: left; font-size: 10.5px; line-height: 1.45; color: #94a3b8; }
+
+  /* 底部按钮区 */
+  .choices { display: flex; flex-direction: column; gap: 7px; }
+  .choices-row { display: grid; grid-template-columns: 1fr 1.35fr; gap: 8px; }
+
+  .choice-btn {
+    width: 100%; border: 1px solid rgba(148, 163, 184, 0.24); border-radius: 14px;
+    padding: 10px 12px; background: linear-gradient(180deg, rgba(30, 41, 59, 0.95) 0%, rgba(22, 31, 48, 0.97) 100%);
+    color: #f8fafc; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 9px;
+  }
+  .choice-btn:active { transform: scale(0.97); }
+  .choice-btn.special { background: linear-gradient(135deg, rgba(250, 204, 21, 0.22), rgba(245, 158, 11, 0.14)); border-color: rgba(250, 204, 21, 0.65); }
+  .choice-key {
+    width: 24px; height: 24px; border-radius: 8px; background: rgba(255, 255, 255, 0.08);
+    color: #fde047; font-size: 11.5px; font-weight: 900; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .choice-text { flex: 1; min-width: 0; }
+  .choice-main { font-size: 13.5px; font-weight: 800; line-height: 1.25; }
+  .choice-sub { margin-top: 2px; font-size: 10.5px; color: #94a3b8; }
+  .choice-btn.special .choice-sub { color: #fde68a; }
+
+  .choice-btn.cta {
+    background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%); color: #090e1d;
+    border: none; justify-content: center; text-align: center; font-size: 14.5px; font-weight: 900; padding: 12px;
+  }
+  .choice-btn.cta:disabled { opacity: 0.4; filter: grayscale(0.6); }
+  .choice-btn.reroll {
+    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #bae6fd; justify-content: center; text-align: center; font-size: 13px; font-weight: 800; padding: 12px 8px;
+  }
+  .choice-btn.reroll:disabled { opacity: 0.35; }
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="bg-grid"></div>
+<canvas id="fx-canvas"></canvas>
+
+<div class="app">
+  <div class="top-strip">
+    <div class="day-pill" id="day-pill">序章</div>
+    <div class="talent-strip" id="talent-strip"></div>
+    <button class="mute-btn" id="mute-btn" aria-label="音效">🔊</button>
+  </div>
+
+  <div class="hud">
+    <div class="stat-card" id="card-money">
+      <div class="stat-head"><span>💰 余额</span><span id="money-tag">危急</span></div>
+      <div class="stat-val money" id="val-money">¥100.0</div>
+      <div class="mini-bar"><div class="mini-fill" id="bar-money" style="width:70%;background:#fde047;"></div></div>
+    </div>
+    <div class="stat-card" id="card-energy">
+      <div class="stat-head"><span>⚡ 体力</span></div>
+      <div class="stat-val energy" id="val-energy">80</div>
+      <div class="mini-bar"><div class="mini-fill" id="bar-energy" style="width:80%;background:#34d399;"></div></div>
+    </div>
+    <div class="stat-card" id="card-mood">
+      <div class="stat-head"><span>😄 心态</span></div>
+      <div class="stat-val mood" id="val-mood">70</div>
+      <div class="mini-bar"><div class="mini-fill" id="bar-mood" style="width:70%;background:#38bdf8;"></div></div>
+    </div>
+  </div>
+
+  <div class="bag-row">
+    <span class="bag-label">🎒</span>
+    <div class="bag-items" id="bag-items"><span class="item-empty">暂无道具</span></div>
+    <button class="history-btn" id="history-btn">📜 历程 (0)</button>
+  </div>
+
+  <div class="story-card" id="story-card">
+    <div class="scene-tag red" id="scene-tag">惨案现场</div>
+    <div class="scene-avatar" id="scene-avatar">💔</div>
+    <div class="rank-stamp" id="rank-stamp" style="display:none;"></div>
+    <div class="scene-title" id="scene-title">生活费刚发 1 天，只剩 ¥100！</div>
+    <div class="scene-desc" id="scene-desc"></div>
+    <div class="delta-pills" id="delta-pills" style="display:none;"></div>
+    <div class="prologue-quote" id="prologue-quote" style="display:none;"></div>
+    <div class="talent-pool" id="talent-pool" style="display:none;"></div>
+    <div class="summary-grid" id="summary-grid" style="display:none;"></div>
+    <div class="ending-comment" id="ending-comment" style="display:none;"></div>
+    <div class="ending-log" id="ending-log" style="display:none;"></div>
+    <div class="feedback-banner" id="feedback-banner"></div>
+  </div>
+
+  <div class="choices" id="choices"></div>
+</div>
+
+<!-- 生存历程抽屉 -->
+<div class="history-modal" id="history-modal">
+  <div class="history-box">
+    <div class="history-head">
+      <span>📜 我的 30 天生存历程</span>
+      <button class="history-close" id="history-close">关闭</button>
+    </div>
+    <div class="history-list" id="history-list"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const MAX_DAYS = 30;
+  const dayPill = document.getElementById('day-pill');
+  const talentStrip = document.getElementById('talent-strip');
+  const muteBtn = document.getElementById('mute-btn');
+  const cardMoney = document.getElementById('card-money');
+  const cardEnergy = document.getElementById('card-energy');
+  const cardMood = document.getElementById('card-mood');
+  const valMoney = document.getElementById('val-money');
+  const moneyTag = document.getElementById('money-tag');
+  const valEnergy = document.getElementById('val-energy');
+  const valMood = document.getElementById('val-mood');
+  const barMoney = document.getElementById('bar-money');
+  const barEnergy = document.getElementById('bar-energy');
+  const barMood = document.getElementById('bar-mood');
+  const bagItemsEl = document.getElementById('bag-items');
+  const historyBtn = document.getElementById('history-btn');
+  const historyModal = document.getElementById('history-modal');
+  const historyClose = document.getElementById('history-close');
+  const historyList = document.getElementById('history-list');
+  const deltaPills = document.getElementById('delta-pills');
+  const storyCard = document.getElementById('story-card');
+  const sceneTag = document.getElementById('scene-tag');
+  const sceneAvatar = document.getElementById('scene-avatar');
+  const rankStamp = document.getElementById('rank-stamp');
+  const sceneTitle = document.getElementById('scene-title');
+  const sceneDesc = document.getElementById('scene-desc');
+  const prologueQuote = document.getElementById('prologue-quote');
+  const talentPoolEl = document.getElementById('talent-pool');
+  const summaryGrid = document.getElementById('summary-grid');
+  const endingComment = document.getElementById('ending-comment');
+  const endingLog = document.getElementById('ending-log');
+  const feedbackBanner = document.getElementById('feedback-banner');
+  const choicesEl = document.getElementById('choices');
+
+  // 粒子系统
+  const canvas = document.getElementById('fx-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  function resizeCanvas() {
+    canvas.width = window.innerWidth * devicePixelRatio;
+    canvas.height = window.innerHeight * devicePixelRatio;
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  function burst(count, colors) {
+    const cx = window.innerWidth * 0.46, cy = window.innerHeight * 0.42;
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 7;
+      particles.push({
+        x: cx, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 2,
+        w: 5 + Math.random() * 5, h: 3 + Math.random() * 4,
+        rot: Math.random() * 6, vrot: (Math.random() - 0.5) * 0.25,
+        alpha: 1, color: colors[Math.floor(Math.random() * colors.length)]
+      });
+    }
+  }
+  function fxLoop() {
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.18; p.rot += p.vrot; p.alpha -= 0.018;
+      if (p.alpha <= 0) { particles.splice(i, 1); continue; }
+      ctx.save(); ctx.globalAlpha = p.alpha; ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+    }
+    requestAnimationFrame(fxLoop);
+  }
+  fxLoop();
+
+  // 音效 + 纯离线合成轻快校园 Lo-Fi BGM
+  let muted = false, audioCtx = null, bgmTimer = null, bgmStep = 0;
+  const BGM_MELODY = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.0, 698.46, 523.25, 659.25, 783.99, 1046.5, 987.77, 783.99, 659.25, 587.33];
+  const BGM_BASS   = [130.81, 130.81, 174.61, 174.61, 196.0, 196.0, 130.81, 164.81];
+
+  function ensureAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (!bgmTimer && !muted) startBGM();
+  }
+
+  function startBGM() {
+    if (bgmTimer) return;
+    bgmTimer = setInterval(() => {
+      if (muted || !audioCtx || audioCtx.state !== 'running') return;
+      try {
+        const now = audioCtx.currentTime;
+        // 柔和主旋律
+        const mOsc = audioCtx.createOscillator(), mGain = audioCtx.createGain();
+        mOsc.type = 'triangle';
+        mOsc.frequency.setValueAtTime(BGM_MELODY[bgmStep % BGM_MELODY.length], now);
+        mGain.gain.setValueAtTime(0.018, now);
+        mGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.34);
+        mOsc.connect(mGain); mGain.connect(audioCtx.destination);
+        mOsc.start(now); mOsc.stop(now + 0.35);
+
+        // 每两拍加一个温暖低音
+        if (bgmStep % 2 === 0) {
+          const bOsc = audioCtx.createOscillator(), bGain = audioCtx.createGain();
+          bOsc.type = 'sine';
+          bOsc.frequency.setValueAtTime(BGM_BASS[(bgmStep / 2) % BGM_BASS.length], now);
+          bGain.gain.setValueAtTime(0.022, now);
+          bGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.65);
+          bOsc.connect(bGain); bGain.connect(audioCtx.destination);
+          bOsc.start(now); bOsc.stop(now + 0.66);
+        }
+        bgmStep += 1;
+      } catch (_) {}
+    }, 380);
+  }
+
+  muteBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    muted = !muted;
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    if (!muted) ensureAudio();
+  });
+
+  function sfx(type) {
+    if (muted) return;
+    try {
+      ensureAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      if (type === 'tap') {
+        osc.type = 'sine'; osc.frequency.setValueAtTime(520, now);
+        gain.gain.setValueAtTime(0.045, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.start(now); osc.stop(now + 0.07);
+      } else if (type === 'lucky') {
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(760, now); osc.frequency.setValueAtTime(1120, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.start(now); osc.stop(now + 0.24);
+      } else if (type === 'bad') {
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(200, now); osc.frequency.linearRampToValueAtTime(130, now + 0.18);
+        gain.gain.setValueAtTime(0.045, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.start(now); osc.stop(now + 0.2);
+      }
+    } catch (_) {}
+  }
+
+  // 历程抽屉开关
+  historyBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); sfx('tap');
+    historyList.innerHTML = state.history.length
+      ? [...state.history].reverse().map((h) => `
+        <div class="h-row">
+          <div class="h-day">Day ${h.day} · ${h.title}</div>
+          <div class="h-pick">👉 选择：${h.pick}</div>
+          <div class="h-res">${h.msg}</div>
+          <div class="h-stat">${h.statText}</div>
+        </div>
+      `).join('')
+      : '<div style="text-align:center;color:#64748b;padding:24px 0;font-size:12px;">还没有生存记录，快去开启你的第 1 天吧！</div>';
+    historyModal.classList.add('open');
+  });
+  historyClose.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); sfx('tap'); historyModal.classList.remove('open');
+  });
+
+  // 4套开局苦主惨案（生活费刚发1天就只剩100块）
+  const PROLOGUES = [
+    {
+      name: '纯爱苦主', emoji: '💔',
+      title: '给女友买完礼物，她拉黑跑路了！',
+      desc: '本月生活费刚到账，你连夜给网恋三个月的“纯爱女友”买了全套大牌口红 + 转账 1314。结果对方收完快递，反手把你拉黑删好友！',
+      quote: '“你是个好人，但我觉得我们不合适（消息已发出，但被对方拒收了）” —— 摸摸兜里，只剩最后 ¥100.0，离下个月发生活费还有整整 30 天！'
+    },
+    {
+      name: '氪金非酋', emoji: '😭',
+      title: '生活费刚发，十连抽全歪常驻！',
+      desc: '室友拍胸脯说“这池子十连必出金”，你上头一顿 648 猛氪，结果大保底全歪成仓库管理员！看着空荡荡的余额，你陷入了沉思。',
+      quote: '“再抽一发我就收手！” —— 结果一觉醒来银行卡只剩 ¥100.0，距离下次发生活费还有漫长的 30 天！'
+    },
+    {
+      name: '潮鞋冤种', emoji: '📦',
+      title: '梭哈限量球鞋，拆开竟是两块砖！',
+      desc: '听信贴吧老哥“限量鞋买到稳赚翻倍”，你把刚发的生活费全款打了过去。结果拆开快递，里面整整齐齐躺着两块红砖，卖家已注销账号！',
+      quote: '“兄弟放心，假一赔十！” —— 报警回执单还热乎着，兜里只剩 ¥100.0，你必须硬扛完这 30 天！'
+    },
+    {
+      name: '装阔翻车', emoji: '🍻',
+      title: '聚餐喝上头，喊了句“全场我买单”！',
+      desc: '开学聚餐喝了两杯啤酒，你在心仪女生面前大手一挥抢着买单。酒醒一看账单整整 1900 块，刚发的生活费瞬间蒸发！',
+      quote: '“没事哥有钱，小意思！” —— 走出饭店冷风一吹，余额只剩 ¥100.0，接下来 30 天全靠命硬！'
+    }
+  ];
+
+  // 42 个六品级天赋
+  const TIER_META = {
+    white:  { label: '白·普通', weight: 30 },
+    green:  { label: '绿·优秀', weight: 26 },
+    blue:   { label: '蓝·稀有', weight: 20 },
+    purple: { label: '紫·史诗', weight: 13 },
+    gold:   { label: '金·传说', weight: 7 },
+    red:    { label: '红·神话', weight: 4 }
+  };
+
+  const TALENTS = [
+    { id: 'w1', tier: 'white', name: '早睡早起', desc: '初始体力 +6' },
+    { id: 'w2', tier: 'white', name: '自带水杯', desc: '省下买水钱，初始余额 +¥5' },
+    { id: 'w3', tier: 'white', name: '多喝热水', desc: '初始心态 +8' },
+    { id: 'w4', tier: 'white', name: '零钱收纳', desc: '在旧外套里摸出 ¥6' },
+    { id: 'w5', tier: 'white', name: '食堂常客', desc: '所有消费固定少花 ¥0.5' },
+    { id: 'w6', tier: 'white', name: '步行达人', desc: '初始体力 +6，心态 +4' },
+    { id: 'w7', tier: 'white', name: '寝室宅男', desc: '初始余额 +¥4，心态 +5' },
+    { id: 'w8', tier: 'white', name: '打包能手', desc: '所有回体力事件额外 +2' },
+    { id: 'w9', tier: 'white', name: '旧书摊主', desc: '初始余额 +¥5.5' },
+    { id: 'w10', tier: 'white', name: '佛系干饭', desc: '所有回心态事件额外 +2' },
+
+    { id: 'g1', tier: 'green', name: '奶茶绝缘体', desc: '拒绝消费诱惑不扣心态，反加 +6 心态' },
+    { id: 'g2', tier: 'green', name: '拼单小能手', desc: '所有花钱选项固定减免 ¥1.5' },
+    { id: 'g3', tier: 'green', name: '快递代取员', desc: '所有赚钱/副业收益额外 +¥3' },
+    { id: 'g4', tier: 'green', name: '图书馆钉子户', desc: '初始心态 +12，体力 +5' },
+    { id: 'g5', tier: 'green', name: '临期猎手', desc: '每次消费顺手回 +4 体力' },
+    { id: 'g6', tier: 'green', name: '领券达人', desc: '初始余额 +¥10' },
+    { id: 'g7', tier: 'green', name: '蹭网高手', desc: '初始心态 +14' },
+    { id: 'g8', tier: 'green', name: '干饭加速', desc: '初始体力 +14' },
+    { id: 'g9', tier: 'green', name: '二手眼光', desc: '二手/跑腿事件额外 +¥4' },
+    { id: 'g10', tier: 'green', name: '夜宵免疫', desc: '每次扣体力减少 3 点' },
+
+    { id: 'b1', tier: 'blue', name: '佛系大心脏', desc: '所有扣心态事件伤害直接减半' },
+    { id: 'b2', tier: 'blue', name: '泡面品鉴师', desc: '开局带【🍜 压箱底泡面】，吃面回血翻倍' },
+    { id: 'b3', tier: 'blue', name: '熬夜冠军', desc: '深夜事件不扣体力，初始体力 +10' },
+    { id: 'b4', tier: 'blue', name: '红包雷达', desc: '所有赚钱事件额外 +¥5' },
+    { id: 'b5', tier: 'blue', name: '打印店熟客', desc: '所有消费固定 85 折' },
+    { id: 'b6', tier: 'blue', name: '记账强迫症', desc: '初始余额 +¥12，消费 -¥1' },
+    { id: 'b7', tier: 'blue', name: '体力怪兽', desc: '开局体力直接拉满 100' },
+    { id: 'b8', tier: 'blue', name: '情绪大师', desc: '开局心态直接拉满 100' },
+
+    { id: 'p1', tier: 'purple', name: '铁胃战神', desc: '所有扣体力事件伤害直接减半' },
+    { id: 'p2', tier: 'purple', name: '社牛天花板', desc: '开局带【🔋 满电充电宝】，反转概率提升' },
+    { id: 'p3', tier: 'purple', name: '早八特种兵', desc: '开局带【🚲 免费骑行卡】，体力 +10' },
+    { id: 'p4', tier: 'purple', name: '学霸光环', desc: '开局带【📚 学霸笔记】，心态 +14' },
+    { id: 'p5', tier: 'purple', name: '阿姨亲戚', desc: '开局带【🎫 食堂5折券】，消费 8 折' },
+    { id: 'p6', tier: 'purple', name: '兼职卷王', desc: '所有赚钱/卖道具收益额外 +¥7' },
+
+    { id: 'y1', tier: 'gold', name: '白嫖圣体', desc: '所有省钱/蹭饭反转率飙升至 85%！' },
+    { id: 'y2', tier: 'gold', name: '私房钱大师', desc: '开局翻出床底私房钱，余额直接 +¥18' },
+    { id: 'y3', tier: 'gold', name: '闲鱼倒爷', desc: '所有赚钱/二手收益 +¥6，开局 +¥5' },
+    { id: 'y4', tier: 'gold', name: '好运锦鲤', desc: '开局 +¥10，全场所有消费直接 8 折' },
+    { id: 'y5', tier: 'gold', name: '百宝书包', desc: '开局自带【🔋 充电宝 + 🎫 5折券】' },
+
+    { id: 'r1', tier: 'red', name: '宿舍财神爷', desc: '开局 +¥22，且每天过夜自动利息 +¥1.5！' },
+    { id: 'r2', tier: 'red', name: '满级省钱神', desc: '全场消费直接 6 折！开局体力/心态 +18' },
+    { id: 'r3', tier: 'red', name: '天选之子', desc: '开局 +¥15 + 带【📚 学霸笔记】，反转必触发！' }
+  ];
+
+  const ITEMS = {
+    powerbank: { icon: '🔋', name: '满电充电宝' },
+    bikecard:  { icon: '🚲', name: '免费骑行卡' },
+    noodle:    { icon: '🍜', name: '压箱底泡面' },
+    coupon:    { icon: '🎫', name: '食堂5折券' },
+    notes:     { icon: '📚', name: '学霸笔记' }
+  };
+
+  // 工具函数：生成随机整数 [min, max]
+  const rnd = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+  // 18 个高随机性事件池（每次触发动态随机化金额与结局，30天绝不枯燥）
+  const EVENT_POOL = [
+    {
+      tag: '🎁 宿舍寻宝', emoji: '📦', title: '大扫除翻出神秘旧物',
+      desc: '清理床底翻出两样好东西，书包空间有限，你决定随身带上哪一件？',
+      a: { main: '带上【🔋 满电充电宝】', sub: '获得道具 ｜ 关键时刻借人赚钱', fn: () => ({ m: 0, e: -2, o: +4, addItem: 'powerbank', lucky: true, msg: '✨ 获得【🔋 满电充电宝】，随时准备江湖救急赚钱！' }) },
+      b: { main: '带上【🎫 食堂5折券】', sub: '获得道具 ｜ 下次干饭直接半价', fn: () => ({ m: 0, e: 0, o: +4, addItem: 'coupon', lucky: true, msg: '✨ 获得【🎫 食堂5折券】，干饭底气瞬间拉满！' }) }
+    },
+    {
+      tag: '🍜 食堂博弈', emoji: '🥣', title: '中午食堂特价窗口',
+      desc: '下课冲进食堂，特价窗口 6 块两素一饭，旁边铁板炒饭 16 块香得离谱。',
+      a: { main: '6 块特价菜 + 免费紫菜汤', sub: '-¥6 ｜ 稳健求生', fn: () => ({ m: -6, e: rnd(7, 12), o: rnd(-3, 2), msg: '打饭阿姨今天手没抖，吃得挺扎实！' }) },
+      b: { main: '冲 16 块铁板炒饭加烤肠', sub: '-¥16 ｜ 体力心态双满', fn: () => ({ m: -16, e: rnd(18, 24), o: rnd(14, 20), msg: '碳水配油脂，快乐直接冲上天灵盖！' }) },
+      special: { reqItem: 'coupon', main: '✨ 亮出【🎫 食堂5折券】8块吃满配！', sub: '消耗道具 ｜ -¥8 吃出 ¥16 快乐', fn: () => ({ m: -8, e: +24, o: +22, useItem: 'coupon', lucky: true, log: '用【食堂5折券】半价吃满配铁板炒饭', msg: '✨ 全场羡慕！花 8 块吃出了土豪的尊严！' }) }
+    },
+    {
+      tag: '🌙 深夜诱惑', emoji: '🍗', title: '室友喊你拼单炸鸡',
+      desc: '晚上十点宿舍飘满炸鸡香，室友问你拼不拼，人均 15 块。',
+      a: { main: '拼！干饭人的尊严不能丢', sub: '-¥15 ｜ 体力/心态暴涨', fn: () => ({ m: -15, e: +16, o: +18, msg: '啃着鸡腿真香，就是付款那一刻心在滴血。' }) },
+      b: { main: '忍住！喝两杯白开水假装吃饱', sub: '¥0 ｜ 高概率触发室友投喂', fn: (has) => {
+        const rate = has('r3') ? 1 : has('y1') ? 0.85 : has('p2') ? 0.6 : 0.36;
+        return Math.random() < rate
+          ? { m: 0, e: +12, o: +15, lucky: true, log: '喝白开水感动室友白嫖两块大鸡排', msg: '✨ 反转！室友看你喝水太惨，直接塞了你两块大鸡排！' }
+          : { m: 0, e: has('b3') ? 0 : -rnd(9, 14), o: -rnd(5, 9), msg: '喝了个水饱，半夜饿得听见肚子在唱 Rap。' };
+      } },
+      special: { reqItem: 'noodle', main: '✨ 祭出【🍜 压箱底泡面】香翻全寝室！', sub: '消耗道具 ｜ ¥0 白嫖满血宵夜', fn: (has) => ({ m: 0, e: has('b2') ? +30 : +18, o: +16, useItem: 'noodle', lucky: true, log: '深夜祭出【压箱底泡面】反杀炸鸡', msg: '✨ 泡面味盖过了炸鸡香，室友甚至想拿鸡翅跟你换汤喝！' }) }
+    },
+    {
+      tag: '⚡ 校园奇遇', emoji: '📱', title: '学长手机没电急借充电宝',
+      desc: '图书馆门口有个学长手机只剩 1% 急着扫码交作业，正四处找充电宝。',
+      a: { main: '帮他指路去一楼租共享充电宝', sub: '¥0 ｜ 获得【📚 学霸笔记】', fn: () => ({ m: 0, e: -2, o: +5, addItem: 'notes', msg: '学长感激不尽，把整理好的【📚 学霸笔记】发给了你！' }) },
+      b: { main: '顺手帮他跑腿买根数据线', sub: '+¥6~10 跑腿费 ｜ 消耗体力', fn: () => { const g = rnd(6, 10); return { m: +g, e: -rnd(8, 12), o: +4, earn: true, msg: `跑了一趟小卖部，稳稳赚到 ¥${g} 辛苦费！` }; } },
+      special: { reqItem: 'powerbank', main: '✨ 掏出【🔋 满电充电宝】江湖救急！', sub: '消耗道具 ｜ 直接赚 ¥15 感谢红包', fn: () => ({ m: +15, e: 0, o: +16, earn: true, useItem: 'powerbank', lucky: true, log: '掏【满电充电宝】救急狂赚大红包', msg: '✨ 学长当场转了大红包致谢，这波血赚！' }) }
+    },
+    {
+      tag: '📦 二手捡漏', emoji: '📚', title: '同校群高价收期末资料',
+      desc: '隔壁班土豪高价收专业课重点，顺便还有学长 8 块急出旧教材。',
+      a: { main: '8 块收旧书，转手挂闲鱼搏差价', sub: '高随机：可能倒赚 ¥6~14', fn: (has) => {
+        const rate = has('r3') ? 1 : 0.65;
+        const g = rnd(6, 14);
+        return Math.random() < rate
+          ? { m: +g, e: -4, o: +12, earn: true, lucky: true, log: `闲鱼倒卖教材狂赚 ¥${g}`, msg: `✨ 倒爷附体！转手卖给隔壁班，净赚 ¥${g}！` }
+          : { m: -8, e: 0, o: -4, msg: '一时没卖出去，暂时砸手里了，亏了 ¥8。' };
+      } },
+      b: { main: '一分不花，去图书馆抄一份重点', sub: '获得【📚 学霸笔记】 ｜ 消耗体力', fn: () => ({ m: 0, e: -10, o: +4, addItem: 'notes', msg: '肝出一份【📚 学霸笔记】，以后肯定能卖大钱！' }) },
+      special: { reqItem: 'notes', main: '✨ 直接把【📚 学霸笔记】卖给土豪！', sub: '消耗道具 ｜ 净赚 ¥18 + 心态大涨', fn: () => ({ m: +18, e: 0, o: +16, earn: true, useItem: 'notes', lucky: true, log: '高价卖出【学霸笔记】狂揽 ¥18', msg: '✨ 知识就是金钱！直接进账巨款，月底瞬间宽裕！' }) }
+    },
+    {
+      tag: '🚲 早八危机', emoji: '🏃', title: '早八眼看要迟到了',
+      desc: '离老师点名只剩 5 分钟，扫共享单车 2 块钱，或者开启 800 米冲刺。',
+      a: { main: '扫码骑车，优雅踩点进教室', sub: '-¥2 ｜ 保住体力', fn: () => ({ m: -2, e: -3, o: +4, msg: '刚好卡在老师念你名字前一秒坐下！' }) },
+      b: { main: '两块钱也是钱，狂奔 800 米！', sub: '¥0 ｜ 体力大扣', fn: () => ({ m: 0, e: -rnd(12, 18), o: -3, msg: '肺都快跑炸了，但成功省下 2 块钱！' }) },
+      special: { reqItem: 'bikecard', main: '✨ 刷【🚲 免费骑行卡】0 元漂移！', sub: '消耗道具 ｜ ¥0 且顺手捡到【🎫 5折券】', fn: () => ({ m: 0, e: +2, o: +12, useItem: 'bikecard', addItem: 'coupon', lucky: true, log: '刷【免费骑行卡】0元卡点还捡5折券', msg: '✨ 一分没花还顺手捡了张【🎫 食堂5折券】！' }) }
+    },
+    {
+      tag: '🧋 消费陷阱', emoji: '🧋', title: '奶茶店弹出 6 元神券',
+      desc: '手机弹窗“满 12 减 6”，折算 6.5 元就能喝一大杯芋泥波波。',
+      a: { main: '6 块 5 四舍五入白送，买！', sub: '-¥6.5 ｜ 心态大回血', fn: () => ({ m: -6.5, e: +6, o: +16, msg: '冰奶茶续命成功，感觉自己又行了！' }) },
+      b: { main: '识破消费主义，直接划走', sub: '¥0 ｜ 守住钱包', fn: (has) => ({ m: 0, e: -2, o: has('g1') ? +6 : -5, msg: has('g1') ? '【奶茶绝缘体】发动！不喝反而神清气爽！' : '立省 100%！就是嘴里淡得想啃桌角。' }) }
+    },
+    {
+      tag: '🧧 意外之财', emoji: '💸', title: '班群突然掉下大红包',
+      desc: '有人求填问卷发了 30 块拼手气红包；同时超市搞活动免费领临期泡面。',
+      a: { main: '单身 20 年手速全开抢红包', sub: '高随机：+¥1 ~ +¥14', fn: (has) => {
+        const g = has('r3') ? rnd(10, 14) : rnd(1, 12);
+        return { m: +g, e: -2, o: +10, earn: true, lucky: g >= 8, msg: g >= 8 ? `✨ 手气最佳！狂抢 ¥${g}，今晚加个大鸡腿！` : `抢到 ¥${g}，蚊子腿也是肉！` };
+      } },
+      b: { main: '去超市顺手领【🍜 压箱底泡面】', sub: '获得道具 ｜ 深夜救命神器', fn: () => ({ m: 0, e: -4, o: +5, addItem: 'noodle', lucky: true, msg: '✨ 免费领到【🍜 压箱底泡面】，安全感爆棚！' }) }
+    },
+    {
+      tag: '🎰 街头诱惑', emoji: '🎟️', title: '校门口刮刮乐只要 5 元',
+      desc: '路过彩票站，老板喊“刚拆的新本子，5块钱搏一搏单车变摩托”！',
+      a: { main: '花 5 块刮一张试试手气！', sub: '极高随机：中 ¥0 ~ ¥35', fn: (has) => {
+        const r = Math.random();
+        if (has('r3') || r < 0.25) {
+          const prize = rnd(15, 35);
+          return { m: prize - 5, e: 0, o: +22, earn: true, lucky: true, log: `5元刮刮乐中奖 ¥${prize} 逆天改命`, msg: `✨ 卧槽中奖了！净赚 ¥${prize - 5}，全店围观！` };
+        }
+        return { m: -5, e: 0, o: -8, msg: '谢谢惠顾！5 块钱打水漂，痛心疾首！' };
+      } },
+      b: { main: '不赌为赢，老老实实回宿舍', sub: '¥0 ｜ 心态平稳', fn: () => ({ m: 0, e: +4, o: +2, msg: '理性消费，今天也是稳健的一天。' }) }
+    },
+    {
+      tag: '💼 兼职机会', emoji: '🛵', title: '食堂高峰期招 2 小时帮工',
+      desc: '食堂阿姨问你愿不愿意中午帮忙端盘子 2 小时，现结 ¥18 还管一顿午饭！',
+      a: { main: '干！有钱拿还管饭，血赚！', sub: '+¥18 + 管饭 ｜ 体力 -16', fn: () => ({ m: +18, e: -16, o: +6, earn: true, lucky: true, msg: '✨ 累得腰酸背痛，但现结 ¥18 还吃撑了！' }) },
+      b: { main: '太累了，还是在宿舍躺平回血', sub: '¥0 ｜ 体力 +16 心态 +8', fn: () => ({ m: 0, e: +16, o: +8, msg: '一觉睡到下午三点，精神彻底回满！' }) }
+    },
+    {
+      tag: '💔 突发插曲', emoji: '💬', title: '前任突然发来好友申请',
+      desc: '手机一震，居然是之前把你拉黑的人发来验证消息：“最近手头紧，能借我 30 块吗？”',
+      a: { main: '反手拉黑 + 截图发寝室群嘲笑', sub: '¥0 ｜ 心态 +20 极度舒适', fn: () => ({ m: 0, e: +4, o: +20, lucky: true, log: '霸气拉黑借钱前任心态暴涨', msg: '✨ 大快人心！室友全在群里给你鼓掌！' }) },
+      b: { main: '恋爱脑发作，咬牙转了 ¥20', sub: '-¥20 ｜ 心态大崩', fn: () => ({ m: -20, e: -5, o: -20, msg: '刚转完对方又把你拉黑了，纯纯大冤种！' }) }
+    },
+    {
+      tag: '⚡ 寝室账单', emoji: '💡', title: '宿舍空调电费余额不足',
+      desc: '宿管阿姨敲门催缴电费，平摊下来每人交 ¥10，否则今晚断电。',
+      a: { main: '老老实实平摊交 ¥10', sub: '-¥10 ｜ 吹空调回体力', fn: () => ({ m: -10, e: +10, o: +6, msg: '空调续命成功，睡了个好觉！' }) },
+      b: { main: '提议全寝室去图书馆蹭空调', sub: '¥0 ｜ 体力 -10', fn: () => ({ m: 0, e: -10, o: -4, msg: '省了 10 块钱，但在图书馆趴着睡脖子好酸。' }) }
+    },
+    {
+      tag: '🛍️ 临期捡漏', emoji: '🥐', title: '便利店晚上 9 点半价清仓',
+      desc: '校门口便利店面包和牛奶临期 5 折，全套拿下只要 6.5 元！',
+      a: { main: '立刻扫货，明天早饭也省了', sub: '-¥6.5 ｜ 超值回血', fn: () => ({ m: -6.5, e: +18, o: +14, lucky: true, msg: '✨ 6 块 5 吃出 20 块的幸福感，捡漏大师！' }) },
+      b: { main: '忍住不买，早睡就能省一顿', sub: '¥0 ｜ 极限苟活', fn: (has) => ({ m: 0, e: has('b3') ? -2 : -11, o: -5, msg: '只要睡得够早，饥饿就追不上我！' }) }
+    },
+    {
+      tag: '🎉 社团活动', emoji: '🎁', title: '校园摆摊扫码送礼品',
+      desc: '操场边有赞助商做活动，扫码填表可以免费抽一次盲盒，或者去发传单赚 ¥12。',
+      a: { main: '免费抽一次校园盲盒', sub: '随机获得道具或 ¥5~15 红包', fn: () => {
+        const items = ['powerbank', 'bikecard', 'noodle', 'coupon', 'notes'];
+        if (Math.random() < 0.55) {
+          const it = items[rnd(0, items.length - 1)];
+          return { m: 0, e: -2, o: +10, addItem: it, lucky: true, msg: `✨ 盲盒开出【${ITEMS[it].icon} ${ITEMS[it].name}】！` };
+        }
+        const g = rnd(5, 15);
+        return { m: +g, e: -2, o: +10, earn: true, lucky: true, msg: `✨ 盲盒开出 ¥${g} 现金红包！` };
+      } },
+      b: { main: '帮摊主发一小时传单', sub: '+¥12 ｜ 体力 -12', fn: () => ({ m: +12, e: -12, o: +2, earn: true, msg: '站得脚发麻，但现结 ¥12 很香！' }) }
+    }
+  ];
+
+  // 64 个不重样大学生生存事件池（14个核心道具联动事件 + 50个全新高随机日常/反转事件）
+  const EXTRA_EVENTS = [
+    ['🛏️ 宿舍日常', '💧', '饮水机见底了没人叫水', '桶装水 12 块一桶，全寝室都在装睡，看谁先忍不住。', '主动叫水并催大家 AA', '-¥3 ｜ 心态 +5', -3, -2, 5, '大家爽快转了账，喝上热水的感觉真好！', '拿起水杯去教学楼打免费直饮水', '¥0 ｜ 体力 -6', 0, -6, 2, '省下 3 块钱，顺便锻炼了臂力！'],
+    ['🛏️ 宿舍日常', '🍉', '室友带了老家特产回来', '室友从家里扛来一箱特产零食，正招呼全寝室分着吃。', '夸他两句顺手抓两大把', '¥0 ｜ 体力 +12 心态 +10', 0, 12, 10, '免费干饭最香，今晚晚饭直接省了！', '礼貌推辞只拿一小包', '¥0 ｜ 体力 +5 心态 +6', 0, 5, 6, '室友觉得你客气，临走又塞给你一袋！'],
+    ['🛏️ 宿舍日常', '🌬️', '狂风把阳台袜子吹楼下了', '早起发现昨天刚洗的袜子被妖风刮到了二楼草坪。', '下楼找回来洗洗继续穿', '¥0 ｜ 体力 -5', 0, -5, 2, '成功找回，立省一双新袜子钱！', '算了，拼多多 4.9 买 5 双新的', '-¥4.9 ｜ 心态 +5', -4.9, 0, 5, '穿上新袜子，感觉自己又是体面人！'],
+    ['🛏️ 宿舍日常', '🔌', '宿管阿姨突击查违禁电器', '走廊传来宿管阿姨的脚步声，你床头还藏着一个小电煮锅。', '光速藏进被窝假装睡觉', '¥0 ｜ 考验心跳', 0, -4, 8, '完美蒙混过关，小电煮锅保住了！', '提前抱到隔壁寝室寄存', '¥0 ｜ 消耗一点体力', 0, -6, 4, '隔壁大哥收了你半包辣条当保管费。'],
+    ['🛏️ 宿舍日常', '🧴', '洗衣液见底了', '衣服堆成山，洗衣液挤不出一滴了。', '找室友蹭两瓶盖顶一顶', '¥0 ｜ 心态 -2', 0, -2, -2, '室友大方借了，还顺手教你兑水摇一摇！', '网购 9.9 大桶杂牌洗衣液', '-¥9.9 ｜ 心态 +6', -9.9, 0, 6, '十斤大桶用到毕业，性价比拉满！'],
+    ['🛏️ 宿舍日常', '🎧', '室友半夜连麦打游戏太吵', '凌晨两点室友还在喊“救我救我”，明天还有早八。', '花 3 块买副隔音耳塞戴上', '-¥3 ｜ 体力 +10', -3, 10, 4, '世界瞬间清静，一觉睡到大天亮！', '加入他们一起开黑到天亮', '¥0 ｜ 体力 -14 心态 +12', 0, -14, 12, '五连胜爽翻了，就是早八差点升天！'],
+    ['🛏️ 宿舍日常', '📶', '校园网突然欠费断网', '写论文写到一半突然断网，续费月卡要 15 块。', '去教学楼蹭免费校园 WiFi', '¥0 ｜ 体力 -8', 0, -8, -2, '顶着太阳跑去自习室，成功白嫖高速网！', '咬牙充 15 块续费宽带', '-¥15 ｜ 心态 +10', -15, 4, 10, '宿舍不断网，才是大学生最后的底线！'],
+    ['🛏️ 宿舍日常', '📦', '寝室废纸箱堆成山', '双十一留下的快递纸箱快把门堵死了。', '全捆好拉去楼下卖给收废品大爷', '+¥7 ｜ 体力 -8', 7, -8, 8, '居然卖了 7 块钱，够吃一顿食堂了！', '留着当临时床头柜继续用', '¥0 ｜ 心态 +2', 0, 0, 2, '极简主义寝室美学，一分没花！'],
+    ['🍜 食堂奇遇', '🥣', '免费例汤里惊现大排骨', '打免费紫菜汤时，勺子往锅底一捞居然捞到两块带肉排骨！', '淡定盛进碗里火速开炫', '¥0 ｜ 体力 +14 心态 +14', 0, 14, 14, '今天的免费汤喝出了老火靓汤的尊严！', '分室友一块一起分享欧气', '¥0 ｜ 体力 +8 心态 +16', 0, 8, 16, '室友感动坏了，说下次请你喝雪碧！'],
+    ['🍜 食堂奇遇', '🥟', '校门口手抓饼摊主少算钱', '买 7 块钱手抓饼加蛋，大叔忙晕了少收了你 2 块钱。', '老实提醒大叔补上 2 块', '-¥7 ｜ 心态 +12', -7, 12, 12, '大叔夸你实在，额外多加了一片生菜和烤肠！', '买了 5 块素饼配免费豆浆', '-¥5 ｜ 体力 +9', -5, 9, 4, '五块钱吃得饱饱的，真香！'],
+    ['🍜 食堂奇遇', '🥡', '外卖被不明人士拿错了', '好不容易点了一顿 11 块拼好饭，下楼发现外卖柜空了。', '联系骑手和平台光速退款', '¥0 ｜ 心态 -8 体力 -6', 0, -6, -8, '虽然拿回了退款，但饿得前胸贴后背！', '在表白墙挂人顺便去食堂吃 6 块面', '-¥6 ｜ 体力 +8', -6, 8, -2, '吃碗阳春面压压惊，顺便收获 200 个赞！'],
+    ['🍜 食堂奇遇', '🥛', '食堂新窗口免费试吃', '二楼新开了家卤肉饭，老板端着盘子在门口喊免费试吃！', '假装路过连吃三小碗', '¥0 ｜ 体力 +10 心态 +8', 0, 10, 8, '白嫖了半顿午饭，老板看你的眼神都变了！', '试吃一口顺手领张 3 元满减券', '-¥7 ｜ 体力 +14 心态 +10', -7, 14, 10, '7 块钱吃上大份卤肉饭，血赚！'],
+    ['🍜 食堂奇遇', '🍱', '自带饭盒免打包费', '食堂打包盒要 1 块钱一个，你包里刚好洗了个干净饭盒。', '亮出自带饭盒省下 1 块', '-¥5 ｜ 体力 +9 心态 +4', -5, 9, 4, '阿姨看你自带饭盒，顺手多打了一勺米饭！', '直接在食堂吹空调堂食', '-¥6 ｜ 体力 +10 心态 +4', -6, 10, 4, '堂食还能无限续免费汤，血赚！'],
+    ['🍜 食堂奇遇', '🍢', '夜市烧烤摊 10 元 30 串', '晚上路过校门口，小串摊飘来孜然香味。', '冲一份 10 元小串解馋', '-¥10 ｜ 体力 +12 心态 +16', -10, 12, 16, '人间烟火气，最抚凡人心！', '吸两口孜然味空气直接走人', '¥0 ｜ 心态 -5', 0, -2, -5, '精神吃饱法，钱包保住了！'],
+    ['🍜 食堂奇遇', '🍞', '面包店晚上买一送一', '临近打烊，吐司面包 8 块钱买一送一，够吃三天早饭！', '果断拿下 8 元两大袋', '-¥8 ｜ 体力 +16 心态 +8', -8, 16, 8, '未来三天早饭有着落了，心里踏实！', '兜里吃紧，只买 3 块钱馒头', '-¥3 ｜ 体力 +8', -3, 8, -2, '馒头配咸菜，省钱界的常青树！'],
+    ['💼 校园搞钱', '💻', '学妹求助重装电脑系统', '表白墙有学妹悬赏 20 块求帮忙重装系统清灰。', '火速接单半小时搞定', '+¥20 ｜ 体力 -10 心态 +12', 20, -10, 12, '稳赚 20 块，学妹还夸你是技术大神！', '发她一份免费教程自己研究', '¥0 ｜ 心态 +6', 0, 0, 6, '日行一善，收获好人卡一张！'],
+    ['💼 校园搞钱', '📝', '帮隔壁宿舍赶 PPT 排版', '同学明天汇报急需美化 PPT，愿意出 15 块润色费。', '熬一小时帮他做成高级风', '+¥15 ｜ 体力 -12 心态 +8', 15, -12, 8, '成品惊艳全场，对方爽快转账 ¥15！', '太困了，拒绝接单早点睡觉', '¥0 ｜ 体力 +12', 0, 12, 4, '保住发际线和体力最重要！'],
+    ['💼 校园搞钱', '🎧', '闲鱼挂出吃灰的旧耳机', '翻出一副以前买的有线耳机，挂闲鱼同校自提 16 块。', '16 块同校面交秒出', '+¥16 ｜ 体力 -4 心态 +10', 16, -4, 10, '清了闲置还回血 16 块，爽！', '留着当备用耳机不卖了', '¥0 ｜ 心态 +2', 0, 0, 2, '万一以后手机耳机坏了还能顶上。'],
+    ['💼 校园搞钱', '💐', '校园跑腿群急招送花', '情人节前夕跑腿群有人出 12 块，帮忙把花送到女生宿舍楼下。', '接单！风里雨里使命必达', '+¥12 ｜ 体力 -10', 12, -10, 4, '虽然吃了一嘴狗粮，但 12 块真香！', '苦主看不得这个，直接划走', '¥0 ｜ 心态 +5', 0, 0, 5, '眼不见心不烦，守护纯爱尊严！'],
+    ['💼 校园搞钱', '🎮', '网友找人帮忙刷游戏日常', '游戏群有大佬上班没空，出 10 块钱找人代做一小时日常。', '轻车熟路半小时刷完拿钱', '+¥10 ｜ 体力 -6 心态 +8', 10, -6, 8, '一边打游戏一边赚钱，快乐翻倍！', '怕被找回扯皮，果断拒绝', '¥0 ｜ 心态 +2', 0, 2, 2, '安全第一，不碰有风险的活！'],
+    ['💼 校园搞钱', '📷', '校园公众号征集风景照', '学校官微征集秋日校园大片，入选给 15 块稿费。', '挑出相册最帅的一张投稿', '+¥15 ｜ 心态 +14', 15, -3, 14, '居然真入选了！稿费 15 块秒到账！', '懒得修图，刷会短视频算了', '¥0 ｜ 心态 +4', 0, 2, 4, '摸鱼虽然不赚钱，但很快乐！'],
+    ['💼 校园搞钱', '📋', '心理学院招实验被试', '心理系学姐招 30 分钟问卷+反应时实验，报酬 ¥12。', '报名！白嫖 12 块还能测智商', '+¥12 ｜ 体力 -6 心态 +6', 12, -6, 6, '点点鼠标就赚 12 块，比打工爽多了！', '刚好撞课了，只能遗憾错过', '¥0 ｜ 体力 +2', 0, 2, 0, '还是先保住平时分要紧！'],
+    ['💼 校园搞钱', '🏪', '校内超市招晚班理货 1 小时', '超市进了一批饮料，招学生帮忙上架 1 小时给 ¥14。', '冲！就当免费去健身房举铁', '+¥14 ｜ 体力 -14', 14, -14, 6, '胳膊酸得抬不起来，但 14 块稳稳落袋！', '体力不够，还是回寝室躺着', '¥0 ｜ 体力 +10', 0, 10, 2, '留得青山在，不怕没柴烧！'],
+    ['💼 校园搞钱', '🌂', '突降暴雨，校门口缺雨衣', '突然下起瓢泼大雨，你包里刚好有两件之前囤的 2 块一次性雨衣。', '5 块一件转手卖给急着回寝的同学', '+¥10 ｜ 体力 -4 心态 +10', 10, -4, 10, '救急又赚钱，商业鬼才就是你！', '免费送给同班同学结个善缘', '¥0 ｜ 心态 +14', 0, -2, 14, '同学感动坏了，说改天请你喝奶茶！'],
+    ['💼 校园搞钱', '🏃', '校运会招募计分志愿者', '体育部招半天计分志愿者，补贴 ¥15 还发两瓶矿泉水。', '火速报名赚补贴', '+¥15 ｜ 体力 -10 心态 +8', 15, -10, 8, '晒了一上午太阳，赚了 15 块加两瓶水！', '太晒了，躲宿舍吹风扇', '¥0 ｜ 体力 +8', 0, 8, 2, '白白净净才是硬道理！'],
+    ['🎓 校园奇遇', '🪙', '操场夜跑捡到一张 5 元纸币', '晚上在塑胶跑道散步，草丛边躺着一张皱巴巴的 5 块钱。', '左右无人，默默收入囊中', '+¥5 ｜ 心态 +10', 5, -2, 10, '天降横财 5 块钱，明天早饭有着落了！', '交给操场保安大叔', '¥0 ｜ 心态 +12', 0, 0, 12, '大叔夸你拾金不昧，心情莫名变好！'],
+    ['🎓 校园奇遇', '🩸', '学校体检抽血发免费早餐', '年度体检抽完血，校医院门口每人发一个热乎肉包和一颗鸡蛋！', '领完免费早餐美美炫掉', '¥0 ｜ 体力 +10 心态 +8', 0, 10, 8, '早饭钱直接省了，感觉赚了一个亿！', '顺手帮没吃的室友也问了一份', '¥0 ｜ 体力 +8 心态 +10', 0, 8, 10, '室友尊称你一声“义父”！'],
+    ['🎓 校园奇遇', '🎤', '校园歌手大赛送免费门票', '社团朋友送了你一张今晚决赛的前排门票。', '去现场免费听歌解压', '¥0 ｜ 体力 -4 心态 +16', 0, -4, 16, '现场氛围燃爆了，烦恼一扫而空！', '5 块钱转卖给想看偶像的学妹', '+¥5 ｜ 心态 +4', 5, 0, 4, '虽然没听成歌，但晚饭钱有了！'],
+    ['🎓 校园奇遇', '📖', '图书馆占座被贴温柔纸条', '回来发现桌上多了颗大白兔奶糖和一张加油纸条。', '吃掉奶糖元气满满学习', '¥0 ｜ 体力 +6 心态 +14', 0, 6, 14, '陌生人的善意，瞬间治愈了月底焦虑！', '回写一张鼓励纸条贴回去', '¥0 ｜ 心态 +12', 0, 2, 12, '双向奔赴的温暖，今天也是好日子！'],
+    ['🎓 校园奇遇', '🐱', '校猫蹲在脚边蹭你裤脚', '路过教学楼，一只圆滚滚的橘猫直接躺倒在你面前露肚皮。', '狠狠撸猫十分钟免费解压', '¥0 ｜ 心态 +15', 0, 2, 15, '吸猫一时爽，月底焦虑直接清零！', '花 2 块买根火腿肠投喂它', '-¥2 ｜ 心态 +20', -2, 2, 20, '橘猫吃得呼噜呼噜，还护送你回宿舍！'],
+    ['🎓 校园奇遇', '🌧️', '下雨天没带伞被困教学楼', '下课突然暴雨倾盆，小卖部雨伞 15 块一把。', '等二十分钟雨小了冲回宿舍', '¥0 ｜ 体力 -8', 0, -8, -2, '虽然淋湿了半边肩膀，但省下 15 块！', '咬牙买把 15 块折叠伞', '-¥15 ｜ 心态 +4', -15, 2, 4, '伞是好伞，就是钱包又瘪了一圈。'],
+    ['🎓 校园奇遇', '✏️', '随堂测验忘带中性笔', '老师突然宣布随堂小测，翻遍书包没找到笔。', '找后排同学厚着脸皮借一支', '¥0 ｜ 心态 -2', 0, 0, -2, '同学爽快借了你一支，成功化险为夷！', '冲去小卖部花 2 块买支新笔', '-¥2 ｜ 体力 -3', -2, -3, 2, '2 块钱买个安心，顺便答得还不错！'],
+    ['🎓 校园奇遇', '🏃', '体测 1000 米前要不要买红牛', '下午体测长跑，室友说喝瓶 6 块红牛能快十秒。', '买一瓶 6 块红牛提神冲刺', '-¥6 ｜ 体力 -6 心态 +6', -6, -6, 6, '一口气跑进及格线，稳稳过关！', '不花冤枉钱，纯靠意志力硬扛', '¥0 ｜ 体力 -16', 0, -16, 4, '跑完瘫在草坪半小时，但省了 6 块钱！'],
+    ['📱 消费陷阱', '🔪', '群友发来拼多多“砍一刀”', '发小发来链接“就差最后 0.01 了兄弟帮砍一下”，旁边弹出 1 元新人购。', '顺手帮砍，顺便 1 块撸了提抽纸', '-¥1 ｜ 心态 +8', -1, 0, 8, '1 块钱拿下两大包抽纸，这波反薅平台！', '直接装没看见，拒绝套路', '¥0 ｜ 心态 +2', 0, 0, 2, '清清静静，省得手机弹一堆广告！'],
+    ['📱 消费陷阱', '📺', '直播间 9.9 秒杀零食大礼包', '刷手机刷到主播撕心裂肺喊“最后一波 9.9 上车”！', '忍不住剁手抢了一单', '-¥9.9 ｜ 体力 +10 心态 +10', -9.9, 10, 10, '拆开虽然全是膨化食品，但追剧挺香！', '火速划走，默念“买完就后悔”', '¥0 ｜ 心态 +4', 0, 0, 4, '成功抵御消费主义，钱包安全！'],
+    ['📱 消费陷阱', '💈', '校门口理发店疯狂推销办卡', '15 块洗剪吹刚坐下，Tony 老师开始推销 100 块会员卡。', '坚定摇头只剪 15 块基础款', '-¥15 ｜ 心态 +4', -15, 0, 4, '守住了钱包，剪完还挺清爽！', '干脆自己拿小剪刀修修刘海', '¥0 ｜ 心态 -4', 0, 0, -4, '省下 15 块，就是刘海有点像狗啃的！'],
+    ['📱 消费陷阱', '🖥️', '室友喊你去网吧 12 元通宵', '周五晚上室友喊着去校门口网吧五黑包夜。', '12 块通宵爽玩一整晚', '-¥12 ｜ 体力 -16 心态 +20', -12, -16, 20, '五黑连胜爽到飞起，就是第二天睡了一整天！', '宿舍白嫖免费电脑开黑', '¥0 ｜ 体力 -4 心态 +10', 0, -4, 10, '省下 12 块网费，照样把对面打爆！'],
+    ['📱 消费陷阱', '📱', '手机钢化膜不小心摔裂了', '下床一滑手机正面拍地，万幸只是钢化膜碎了。', '路边摊花 10 块立刻贴一张', '-¥10 ｜ 心态 +4', -10, 0, 4, '屏幕光洁如新，安全感回来了！', '先凑合用着，网购 2.9 两张自己贴', '-¥2.9 ｜ 心态 +2', -2.9, -2, 2, '虽然贴出两个气泡，但省了 7 块钱！'],
+    ['📱 消费陷阱', '🎧', '蓝牙耳机左耳掉进下水道', '摘口罩时一勾，左耳蓝牙耳机精准掉进缝隙里。', '忍痛只戴右耳凑合过完这个月', '¥0 ｜ 心态 -6', 0, 0, -6, '单耳听歌也能响，绝不在月底买新耳机！', '花 18 块买副有线耳机顶上', '-¥18 ｜ 心态 +6', -18, 0, 6, '有线耳机音质稳还不怕丢！'],
+    ['📱 消费陷阱', '📮', '退货寄快递超重补 3 元', '之前买的衣服不合适退货，运费险只赔 8 块，快递员说超重要补 3 块。', '老实补 3 块赶紧退回货款', '-¥3 ｜ 心态 +4', -3, -2, 4, '货款秒退回来，小亏当赢！', '换另一家便宜快递点重新称重', '¥0 ｜ 体力 -6', 0, -6, 6, '换家驿站刚好没超重，一分没多花！'],
+    ['📱 消费陷阱', '👟', '小白鞋脏得像刚挖完煤', '明天有小组展示，低头一看鞋子已经灰头土脸。', '用牙膏配旧牙刷自己刷得锃亮', '¥0 ｜ 体力 -6 心态 +8', 0, -6, 8, '焕然一新！立省 15 块洗鞋费！', '花 12 块丢给校内洗鞋店', '-¥12 ｜ 心态 +6', -12, 2, 6, '花钱买省心，明天体面登场！'],
+    ['🎲 突发事件', '🎂', '好兄弟过生日请你吃蛋糕', '铁哥们过生日，在宿舍切大蛋糕还点了饮料！', '免费蹭吃蹭喝顺便帮他拍照', '¥0 ｜ 体力 +14 心态 +16', 0, 14, 16, '兄弟情深，白嫖一顿豪华下午茶！', '凑 8 块钱合买个搞笑小礼物', '-¥8 ｜ 体力 +14 心态 +20', -8, 14, 20, '哥们感动坏了，说月底没钱随时找他！'],
+    ['🎲 突发事件', '💊', '换季有点轻微着凉流鼻涕', '早上起来嗓子有点干，感觉要感冒的节奏。', '去校医院刷医保 4 块钱拿药', '-¥4 ｜ 体力 +8', -4, 8, 4, '早吃药压下去了，没耽误事！', '狂灌三大杯热水蒙头睡一觉', '¥0 ｜ 体力 -6', 0, -6, 0, '硬扛了一晚居然真扛过去了！'],
+    ['🎲 突发事件', '🧺', '宿舍楼下洗衣机涨价 1 块', '以前洗一次衣服 3 块，今天扫码发现涨到了 4 块。', '咬牙花 4 块扔进洗衣机', '-¥4 ｜ 体力 +4', -4, 4, 2, '解放双手，4 块钱买半小时自由！', '端起脸盆手洗锻炼麒麟臂', '¥0 ｜ 体力 -8 心态 +2', 0, -8, 2, '手洗得比机洗还干净，省下 4 块！'],
+    ['🎲 突发事件', '☕', '期末复习困得眼皮打架', '下午三点在自习室困到灵魂出窍，旁边瑞幸 9.9 一杯。', '点一杯 9.9 冰美式续命', '-¥9.9 ｜ 体力 +12 心态 +8', -9.9, 12, 8, '瞬间清醒，一下午刷完三章重点！', '去水房用冷水洗把脸硬撑', '¥0 ｜ 体力 -5', 0, -5, 2, '物理提神法，一分不花！'],
+    ['🎲 突发事件', '🚲', '共享单车月卡刚好到期', '扫码时提示月卡已过期，续费特惠卡要 6.9 元。', '咬牙 6.9 续费，天天骑回本', '-¥6.9 ｜ 体力 +6 心态 +4', -6.9, 6, 4, '每天省两步路，早八不再慌！', '不续了，这个月改用 11 路公交车', '¥0 ｜ 体力 -6', 0, -6, 2, '微信步数直接霸榜朋友圈第一！'],
+    ['🎲 突发事件', '📱', '运营商发来 5 元话费券', '短信提示签到满一周领了张满 10 减 5 话费券，刚好话费快见底。', '花 5 块钱充 10 块话费', '-¥5 ｜ 心态 +8', -5, 0, 8, '薅到运营商羊毛，这个月不怕停机！', '先不充，留着现金买饭吃', '¥0 ｜ 心态 -2', 0, 0, -2, '只要有 WiFi，手机就不算停机！'],
+    ['🎲 突发事件', '🍜', '食堂打饭大叔今天心情大好', '大叔哼着小曲打菜，一勺下去肉比平时多了一倍！', '花 7 块钱喜提双倍肉量', '-¥7 ｜ 体力 +16 心态 +14', -7, 16, 14, '这顿吃得太值了，感谢大叔恩赐！', '只打 4 块素菜照样吃饱', '-¥4 ｜ 体力 +10 心态 +6', -4, 10, 6, '大叔顺手还给你浇了一大勺肉汁！'],
+    ['🎲 突发事件', '📚', '二手群低价收课外小说', '有人 5 块甩卖一本你一直想看的绝版科幻小说。', '5 块拿下，睡前看书超治愈', '-¥5 ｜ 心态 +16', -5, 2, 16, '精神食粮拉满，看完还能原价出掉！', '忍住，找电子版免费看', '¥0 ｜ 心态 +6', 0, 0, 6, '立省 5 块钱，电子版照样真香！'],
+    ['🎲 突发事件', '🌤️', '周末难得大晴天晒被子', '阳台阳光正好，晒完被子晚上盖着全是太阳的味道。', '晒完被子在操场免费散步听歌', '¥0 ｜ 体力 +10 心态 +14', 0, 10, 14, '零成本顶级幸福感，满血复活！', '顺手帮同层同学收被子赚杯饮料', '¥0 ｜ 体力 +8 心态 +16', 0, 8, 16, '收获一瓶冰红茶和一声谢谢！']
+  ].map(([tag, emoji, title, desc, aMain, aSub, am, ae, ao, aMsg, bMain, bSub, bm, be, bo, bMsg]) => ({
+    tag, emoji, title, desc,
+    a: { main: aMain, sub: aSub, fn: () => ({ m: am, e: ae, o: ao, earn: am > 0, lucky: am >= 12 || ao >= 14, msg: aMsg }) },
+    b: { main: bMain, sub: bSub, fn: () => ({ m: bm, e: be, o: bo, earn: bm > 0, lucky: bm >= 12 || bo >= 14, msg: bMsg }) }
+  }));
+
+  const ALL_EVENTS = [...EVENT_POOL, ...EXTRA_EVENTS];
+
+  let state = {
+    phase: 'prologue', // prologue | draft | play | end
+    prologue: null,
+    day: 1, money: 100, energy: 68, mood: 65,
+    talents: [], bag: [], logs: [], history: [], queue: [],
+    luckyCount: 0, totalSpent: 0, totalEarned: 0,
+    rerollsLeft: 3, draftPool: [], selectedIds: []
+  };
+
+  function hasTalent(id) { return state.talents.some((t) => t.id === id); }
+
+  function pickWeightedTalents(count) {
+    const picked = [], used = new Set();
+    while (picked.length < count) {
+      const total = TALENTS.reduce((acc, t) => acc + (used.has(t.id) ? 0 : TIER_META[t.tier].weight), 0);
+      let r = Math.random() * total;
+      for (const t of TALENTS) {
+        if (used.has(t.id)) continue;
+        r -= TIER_META[t.tier].weight;
+        if (r <= 0) { picked.push(t); used.add(t.id); break; }
+      }
+    }
+    return picked;
+  }
+
+  function spawnFloat(cardEl, text, isPos) {
+    const el = document.createElement('div');
+    el.className = 'float-delta ' + (isPos ? 'pos' : 'neg');
+    el.textContent = text;
+    cardEl.appendChild(el);
+    setTimeout(() => el.remove(), 920);
+  }
+
+  function renderHUD() {
+    valMoney.textContent = `¥${state.money.toFixed(1)}`;
+    valEnergy.textContent = String(state.energy);
+    valMood.textContent = String(state.mood);
+    valMoney.className = 'stat-val ' + (state.money < 15 ? 'danger' : 'money');
+    valEnergy.className = 'stat-val ' + (state.energy < 25 ? 'danger' : 'energy');
+    valMood.className = 'stat-val ' + (state.mood < 25 ? 'danger' : 'mood');
+    moneyTag.textContent = state.money >= 60 ? '宽裕' : state.money >= 20 ? '吃紧' : '告急';
+
+    barMoney.style.width = `${Math.max(0, Math.min(100, (state.money / 140) * 100))}%`;
+    barEnergy.style.width = `${Math.max(0, Math.min(100, state.energy))}%`;
+    barMood.style.width = `${Math.max(0, Math.min(100, state.mood))}%`;
+
+    if (state.phase === 'prologue') dayPill.innerHTML = '💔 <span>惨案序章</span>';
+    else if (state.phase === 'draft') dayPill.innerHTML = '🎲 <span>抽天赋</span>';
+    else if (state.phase === 'end') dayPill.innerHTML = '🏁 <span>月度结算</span>';
+    else dayPill.innerHTML = `Day <span>${Math.min(MAX_DAYS, state.day)}</span>/${MAX_DAYS}`;
+
+    talentStrip.innerHTML = state.talents.length
+      ? state.talents.map((t) => `<span class="mini-t t-${t.tier}">${t.name}</span>`).join('')
+      : state.phase === 'draft'
+        ? `<span class="mini-t t-blue">已选 ${state.selectedIds.length}/3</span>`
+        : `<span class="mini-t t-red">${state.prologue ? state.prologue.name : '苦主开局'}</span>`;
+
+    bagItemsEl.innerHTML = state.bag.length
+      ? state.bag.map((id) => `<span class="item-chip">${ITEMS[id].icon} ${ITEMS[id].name}</span>`).join('')
+      : '<span class="item-empty">暂无道具</span>';
+    historyBtn.textContent = `📜 历程 (${state.history.length})`;
+  }
+
+  function popCard(mode = '') {
+    storyCard.classList.remove('pop-in', 'lucky-glow', 'tragic-glow');
+    void storyCard.offsetWidth;
+    storyCard.classList.add('pop-in');
+    if (mode === 'lucky') storyCard.classList.add('lucky-glow');
+    if (mode === 'tragic') storyCard.classList.add('tragic-glow');
+  }
+
+  // 1. 开局苦主惨案序章
+  function showPrologue() {
+    const p = PROLOGUES[rnd(0, PROLOGUES.length - 1)];
+    state = {
+      phase: 'prologue', prologue: p,
+      day: 1, money: 100, energy: 68, mood: 65,
+      talents: [], bag: [], logs: [], history: [], queue: [],
+      luckyCount: 0, totalSpent: 0, totalEarned: 0,
+      rerollsLeft: 3, draftPool: [], selectedIds: []
+    };
+    renderHUD();
+    popCard('tragic');
+
+    sceneTag.className = 'scene-tag red';
+    sceneTag.textContent = `苦主开局 · ${p.name}`;
+    sceneAvatar.style.display = 'flex';
+    sceneAvatar.textContent = p.emoji;
+    rankStamp.style.display = 'none';
+    deltaPills.style.display = 'none';
+    talentPoolEl.style.display = 'none';
+    summaryGrid.style.display = 'none';
+    endingComment.style.display = 'none';
+    endingLog.style.display = 'none';
+    feedbackBanner.classList.remove('show');
+
+    sceneTitle.textContent = p.title;
+    sceneDesc.textContent = p.desc;
+    prologueQuote.style.display = 'block';
+    prologueQuote.innerHTML = `${p.quote}<br><b style="color:#fde047;">⚠️ 生存铁律：每天过夜固定消耗基础饭钱 -¥4、体力 -5、心态 -3，余额/体力/心态任一项归零当场出局！</b>`;
+
+    choicesEl.innerHTML = '';
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn cta';
+    btn.textContent = '💔 含泪接受 ¥100，抽取 3 个保命天赋';
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      sfx('tap');
+      showTalentDraft();
+    });
+    choicesEl.appendChild(btn);
+  }
+
+  // 2. 六品级42天赋 5选3 + 刷新3次
+  function renderDraftUI() {
+    renderHUD();
+    talentPoolEl.style.display = 'flex';
+    talentPoolEl.innerHTML = '';
+    state.draftPool.forEach((t) => {
+      const sel = state.selectedIds.includes(t.id);
+      const item = document.createElement('div');
+      item.className = `talent-item t-${t.tier}` + (sel ? ' selected' : '');
+      item.innerHTML = `
+        <div class="t-check">${sel ? '✓' : ''}</div>
+        <div class="t-info">
+          <div class="t-head"><span class="t-badge">${TIER_META[t.tier].label}</span>${t.name}</div>
+          <div class="t-desc">${t.desc}</div>
+        </div>
+      `;
+      item.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); sfx('tap');
+        const idx = state.selectedIds.indexOf(t.id);
+        if (idx > -1) state.selectedIds.splice(idx, 1);
+        else if (state.selectedIds.length < 3) state.selectedIds.push(t.id);
+        renderDraftUI();
+      });
+      talentPoolEl.appendChild(item);
+    });
+
+    choicesEl.innerHTML = '';
+    const row = document.createElement('div');
+    row.className = 'choices-row';
+
+    const rerollBtn = document.createElement('button');
+    rerollBtn.className = 'choice-btn reroll';
+    rerollBtn.disabled = state.rerollsLeft <= 0;
+    rerollBtn.textContent = `🔄 刷新 (${state.rerollsLeft}次)`;
+    rerollBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (state.rerollsLeft <= 0) return;
+      state.rerollsLeft -= 1;
+      state.selectedIds = [];
+      state.draftPool = pickWeightedTalents(5);
+      const hasHigh = state.draftPool.some((x) => x.tier === 'gold' || x.tier === 'red');
+      sfx(hasHigh ? 'lucky' : 'tap');
+      if (hasHigh) burst(28, ['#fde047', '#fb7185', '#c084fc']);
+      popCard(hasHigh ? 'lucky' : '');
+      renderDraftUI();
+    });
+
+    const goBtn = document.createElement('button');
+    goBtn.className = 'choice-btn cta';
+    goBtn.disabled = state.selectedIds.length !== 3;
+    goBtn.textContent = state.selectedIds.length === 3 ? '🚀 开启 30 天生存' : `还差 ${3 - state.selectedIds.length} 个天赋`;
+    goBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (state.selectedIds.length !== 3) return;
+      startSurvival();
+    });
+
+    row.appendChild(rerollBtn);
+    row.appendChild(goBtn);
+    choicesEl.appendChild(row);
+  }
+
+  function showTalentDraft() {
+    state.phase = 'draft';
+    state.draftPool = pickWeightedTalents(5);
+    state.selectedIds = [];
+    prologueQuote.style.display = 'none';
+    sceneAvatar.style.display = 'none';
+    sceneTag.className = 'scene-tag gold';
+    sceneTag.textContent = '42 天赋 · 六品级抽卡';
+    sceneTitle.textContent = '勾选 3 个天赋活过 30 天';
+    sceneDesc.textContent = '每天固定扣 ¥4 饭钱、5 体力、3 心态！可刷新 3 次搏金红卡。';
+    renderDraftUI();
+  }
+
+  function startSurvival() {
+    state.talents = state.draftPool.filter((t) => state.selectedIds.includes(t.id));
+    state.phase = 'play';
+    sfx('lucky');
+    burst(32, ['#fde047', '#34d399', '#38bdf8', '#fb7185']);
+
+    if (hasTalent('w1')) state.energy += 6;
+    if (hasTalent('w2')) state.money += 5;
+    if (hasTalent('w3')) state.mood += 8;
+    if (hasTalent('w4')) state.money += 6;
+    if (hasTalent('w6')) { state.energy += 6; state.mood += 4; }
+    if (hasTalent('w7')) { state.money += 4; state.mood += 5; }
+    if (hasTalent('w9')) state.money += 5.5;
+    if (hasTalent('g4')) { state.mood += 12; state.energy += 5; }
+    if (hasTalent('g6')) state.money += 10;
+    if (hasTalent('g7')) state.mood += 14;
+    if (hasTalent('g8')) state.energy += 14;
+    if (hasTalent('b2')) state.bag.push('noodle');
+    if (hasTalent('b3')) state.energy += 10;
+    if (hasTalent('b6')) state.money += 12;
+    if (hasTalent('b7')) state.energy = 100;
+    if (hasTalent('b8')) state.mood = 100;
+    if (hasTalent('p2')) state.bag.push('powerbank');
+    if (hasTalent('p3')) { state.bag.push('bikecard'); state.energy += 10; }
+    if (hasTalent('p4')) { state.bag.push('notes'); state.mood += 14; }
+    if (hasTalent('p5')) state.bag.push('coupon');
+    if (hasTalent('y2')) state.money += 18;
+    if (hasTalent('y3')) state.money += 5;
+    if (hasTalent('y4')) state.money += 10;
+    if (hasTalent('y5')) { state.bag.push('powerbank'); state.bag.push('coupon'); }
+    if (hasTalent('r1')) state.money += 22;
+    if (hasTalent('r2')) { state.energy += 18; state.mood += 18; }
+    if (hasTalent('r3')) { state.money += 15; state.bag.push('notes'); }
+
+    state.bag = [...new Set(state.bag)].slice(0, 3);
+    state.energy = Math.min(100, state.energy);
+    state.mood = Math.min(100, state.mood);
+
+    // 64个事件无放回洗牌，取前30天（Day 1 固定宿舍寻宝拿道具，其余29天从63个事件中完全不重复随机抽取）
+    const rest = ALL_EVENTS.slice(1);
+    for (let i = rest.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rest[i], rest[j]] = [rest[j], rest[i]];
+    }
+    state.queue = [ALL_EVENTS[0], ...rest.slice(0, MAX_DAYS - 1)];
+
+    talentPoolEl.style.display = 'none';
+    feedbackBanner.className = 'feedback-banner show lucky';
+    feedbackBanner.textContent = `天赋已生效：${state.talents.map((t) => `【${t.name}】`).join(' ')}`;
+    renderTurn();
+  }
+
+  function buildEndingComment(isWin) {
+    const tNames = state.talents.map((t) => `【${t.name}】`).join('、');
+    const pName = state.prologue.name;
+    const lastH = state.history[state.history.length - 1];
+    const straw = lastH ? `压死骆驼的最后一根稻草：Day ${lastH.day}「${lastH.title}」里你选了「${lastH.pick}」。` : '';
+    if (!isWin) {
+      if (state.money < 0) return `💀 失败复盘：身为【${pName}】，带着 ${tNames} 坚持了 ${state.day} 天还是被每天 ¥4 基础饭钱 + 突发开销压垮（累计花掉 ¥${state.totalSpent.toFixed(1)}，仅赚回 ¥${state.totalEarned.toFixed(1)}）。${straw} 建议下局少碰消费陷阱、多接校园兼职！`;
+      if (state.energy <= 0) return `💀 失败复盘：钱还剩 ¥${state.money.toFixed(1)}，但连续省吃俭用加上每天 -5 体力消耗，第 ${state.day} 天直接饿晕在早八路上！${straw} 记住：命比钱贵，该吃食堂特价菜时绝不能硬扛！`;
+      return `💀 失败复盘：从【${pName}】惨案开始一直委屈自己，每天心态持续下滑，第 ${state.day} 天彻底破防报复性消费出局！${straw} 下局记得偶尔撸撸校猫、买杯便宜奶茶回回心态！`;
+    }
+    if (state.money >= 110) return `评语：离大谱！地狱难度下每天硬扣 ¥4 饭钱和体力，你从【${pName}】开局硬生生把 100 块滚成了 ¥${state.money.toFixed(1)}！手握 ${tNames} 的你，就是当代大学生生存天花板！`;
+    if (state.money >= 40) return `评语：硬核生存大师！扛住了 30 天持续扣钱扣体力的地狱折磨，最终还净剩 ¥${state.money.toFixed(1)}（累计赚取 ¥${state.totalEarned.toFixed(1)}）。把这张战绩卡截图发评论区，能气哭一堆活不过 15 天的网友！`;
+    return `评语：极限卡线活满 30 天！最后兜里只剩 ¥${state.money.toFixed(1)}，多买一瓶矿泉水当场就得破产。虽然过程惨烈，但你硬是扛过了【${pName}】地狱开局！`;
+  }
+
+  function showEnding(rank, badge, title, isWin) {
+    state.phase = 'end';
+    renderHUD();
+    popCard(isWin ? 'lucky' : 'tragic');
+    if (isWin) { sfx('lucky'); burst(75, ['#fde047', '#34d399', '#38bdf8', '#fb7185']); }
+    else sfx('bad');
+
+    sceneTag.className = 'scene-tag ' + (isWin ? 'gold' : 'red');
+    sceneTag.textContent = badge;
+    sceneAvatar.style.display = 'none';
+    talentPoolEl.style.display = 'none';
+    prologueQuote.style.display = 'none';
+    rankStamp.style.display = 'block';
+    rankStamp.textContent = rank;
+    sceneTitle.textContent = title;
+    sceneDesc.textContent = '';
+
+    const beatPct = isWin ? Math.min(99, Math.max(82, Math.round(78 + state.money * 0.18))) : Math.min(78, Math.max(4, Math.round(state.day * 2.5)));
+    summaryGrid.style.display = 'grid';
+    summaryGrid.innerHTML = `
+      <div class="summary-item">最终余额<b>¥${state.money.toFixed(1)}</b></div>
+      <div class="summary-item">击败全国大学生<b>${beatPct}%</b></div>
+      <div class="summary-item">存活天数<b>${Math.min(MAX_DAYS, state.day - (isWin ? 1 : 0))} / ${MAX_DAYS} 天</b></div>
+      <div class="summary-item">总花销 / 总赚取<b>-¥${state.totalSpent.toFixed(0)} / +¥${state.totalEarned.toFixed(0)}</b></div>
+    `;
+    endingComment.style.display = 'block';
+    endingComment.textContent = buildEndingComment(isWin);
+    endingLog.style.display = 'block';
+    endingLog.innerHTML = state.logs.length
+      ? `<b>📌 本局关键操作：</b><br>` + state.logs.slice(0, 2).map((l) => `· ${l}`).join('<br>')
+      : `<b>📌 提示：</b>点右上角「📜 历程」可复盘每一天的选择，截图发评论区比比谁活得久！`;
+
+    feedbackBanner.classList.remove('show');
+    choicesEl.innerHTML = '';
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn cta';
+    btn.textContent = isWin ? '🔁 再挑战一次苦主开局' : '🔁 不服气！重新抽天赋再战';
+    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); sfx('tap'); showPrologue(); });
+    choicesEl.appendChild(btn);
+  }
+
+  function applyChoice(ev, pickLabel, res) {
+    let dm = res.m || 0, de = res.e || 0, do_ = res.o || 0;
+
+    if (dm < 0) {
+      if (hasTalent('r2')) dm *= 0.6;
+      else if (hasTalent('y4')) dm *= 0.8;
+      else if (hasTalent('p5')) dm *= 0.85;
+      else if (hasTalent('b5')) dm *= 0.9;
+      if (hasTalent('g2')) dm = Math.min(0, dm + 1.5);
+      if (hasTalent('b6')) dm = Math.min(0, dm + 1);
+      if (hasTalent('w5')) dm = Math.min(0, dm + 0.5);
+      if (hasTalent('g5')) de += 4;
+    }
+    if (res.earn && dm > 0) {
+      if (hasTalent('y3')) dm += 6;
+      if (hasTalent('p6')) dm += 5;
+      if (hasTalent('b4')) dm += 4;
+      if (hasTalent('g9')) dm += 3;
+      if (hasTalent('g3')) dm += 2.5;
+    }
+    if (de < 0) {
+      if (hasTalent('p1')) de = Math.ceil(de / 2);
+      if (hasTalent('g10')) de = Math.min(0, de + 3);
+    } else if (de > 0 && hasTalent('w8')) de += 2;
+    if (do_ < 0 && hasTalent('b1')) do_ = Math.ceil(do_ / 2);
+    if (do_ > 0 && hasTalent('w10')) do_ += 2;
+
+    // 地狱生存日常消耗：每天基础饭钱 -¥4、体力 -5、心态 -3
+    const baseCost = hasTalent('r1') ? -2.5 : -4;
+    dm = Math.round((dm + baseCost) * 10) / 10;
+    de -= 5;
+    do_ -= 3;
+
+    if (dm < 0) state.totalSpent += Math.abs(dm);
+    if (dm > 0) state.totalEarned += dm;
+
+    state.money = Math.round((state.money + dm) * 10) / 10;
+    state.energy = Math.min(100, state.energy + de);
+    state.mood = Math.min(100, state.mood + do_);
+
+    let gainedItemName = '';
+    if (res.useItem) {
+      const idx = state.bag.indexOf(res.useItem);
+      if (idx > -1) state.bag.splice(idx, 1);
+    }
+    if (res.addItem && !state.bag.includes(res.addItem) && state.bag.length < 3) {
+      state.bag.push(res.addItem);
+      gainedItemName = `${ITEMS[res.addItem].icon} ${ITEMS[res.addItem].name}`;
+    }
+    if (res.log) state.logs.push(`Day ${state.day} ${res.log}`);
+
+    if (dm !== 0) spawnFloat(cardMoney, `${dm > 0 ? '+' : ''}¥${dm}`, dm > 0);
+    if (de !== 0) spawnFloat(cardEnergy, `${de > 0 ? '+' : ''}${de}`, de > 0);
+    if (do_ !== 0) spawnFloat(cardMood, `${do_ > 0 ? '+' : ''}${do_}`, do_ > 0);
+
+    if (res.lucky) { state.luckyCount += 1; sfx('lucky'); burst(26, ['#fde047', '#34d399', '#38bdf8']); }
+    else if (dm < -14 || de <= -12) sfx('bad');
+    else sfx('tap');
+
+    // 组装结果文案与属性变化标签
+    const fullMsg = res.msg + (hasTalent('r1') ? '（宿舍财神爷利息 +¥2.5）' : '');
+    const pills = [];
+    const statParts = [];
+    if (dm !== 0) {
+      pills.push(`<span class="d-pill ${dm > 0 ? 'pos' : 'neg'}">💰 余额 ${dm > 0 ? '+' : ''}¥${dm}</span>`);
+      statParts.push(`余额 ${dm > 0 ? '+' : ''}¥${dm}`);
+    }
+    if (de !== 0) {
+      pills.push(`<span class="d-pill ${de > 0 ? 'pos' : 'neg'}">⚡ 体力 ${de > 0 ? '+' : ''}${de}</span>`);
+      statParts.push(`体力 ${de > 0 ? '+' : ''}${de}`);
+    }
+    if (do_ !== 0) {
+      pills.push(`<span class="d-pill ${do_ > 0 ? 'pos' : 'neg'}">😄 心态 ${do_ > 0 ? '+' : ''}${do_}</span>`);
+      statParts.push(`心态 ${do_ > 0 ? '+' : ''}${do_}`);
+    }
+    if (gainedItemName) {
+      pills.push(`<span class="d-pill item">🎒 获得 ${gainedItemName}</span>`);
+      statParts.push(`获得 ${gainedItemName}`);
+    }
+    if (!pills.length) {
+      pills.push(`<span class="d-pill pos">✨ 平安无事</span>`);
+      statParts.push('属性无变化');
+    }
+
+    // 记入生存历程
+    state.history.push({
+      day: state.day,
+      title: ev.title,
+      pick: pickLabel,
+      msg: fullMsg,
+      statText: statParts.join(' ｜ ')
+    });
+
+    // 展示当日事件结果反馈卡，等玩家看完再点进下一天
+    renderHUD();
+    popCard(res.lucky ? 'lucky' : '');
+    sceneTag.className = 'scene-tag ' + (res.lucky ? 'gold' : '');
+    sceneTag.textContent = `Day ${state.day} · 事件结果`;
+    sceneAvatar.style.display = 'flex';
+    sceneAvatar.textContent = res.lucky ? '✨' : (dm < -14 || de <= -12 ? '😅' : '📝');
+    sceneTitle.textContent = ev.title;
+    sceneDesc.textContent = fullMsg;
+    deltaPills.style.display = 'flex';
+    deltaPills.innerHTML = pills.join('');
+    feedbackBanner.classList.remove('show');
+
+    const willEnd = state.money < 0 || state.energy <= 0 || state.mood <= 0 || state.day >= MAX_DAYS;
+    choicesEl.innerHTML = '';
+    const nextBtn = document.createElement('button');
+    nextBtn.className = 'choice-btn cta';
+    nextBtn.textContent = willEnd ? '🏁 查看最终结局' : `👉 进入 Day ${state.day + 1}`;
+    nextBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      sfx('tap');
+      state.day += 1;
+      renderTurn();
+    });
+    choicesEl.appendChild(nextBtn);
+  }
+
+  function pickNextEvent() {
+    return state.queue[state.day - 1];
+  }
+
+  function renderTurn() {
+    deltaPills.style.display = 'none';
+    if (state.money < 0) return showEnding('F', '结局 · 当场破产', `第 ${state.day} 天余额归零`, false);
+    if (state.energy <= 0) return showEnding('D', '结局 · 省晕了', `第 ${state.day} 天饿晕在早八路上`, false);
+    if (state.mood <= 0) return showEnding('C', '结局 · 心态崩盘', `第 ${state.day} 天报复性消费`, false);
+    if (state.day > MAX_DAYS) {
+      const rank = state.money >= 150 ? 'SSS' : state.money >= 80 ? 'S+' : state.money >= 40 ? 'S' : state.money >= 15 ? 'A' : 'B';
+      const title = state.money >= 150 ? '当代大学生财神爷' : state.money >= 80 ? '究极省钱之神' : state.money >= 40 ? '宿舍理财天花板' : '极限卡线苟王';
+      return showEnding(rank, '结局 · 活满 30 天通关！', title, true);
+    }
+
+    const ev = pickNextEvent();
+    renderHUD();
+    popCard('');
+    sceneTag.className = 'scene-tag';
+    sceneTag.textContent = ev.tag;
+    sceneAvatar.style.display = 'flex';
+    sceneAvatar.textContent = ev.emoji;
+    rankStamp.style.display = 'none';
+    summaryGrid.style.display = 'none';
+    endingComment.style.display = 'none';
+    endingLog.style.display = 'none';
+    sceneTitle.textContent = ev.title;
+    sceneDesc.textContent = ev.desc;
+
+    choicesEl.innerHTML = '';
+    const opts = [['A', ev.a, false], ['B', ev.b, false]];
+    if (ev.special && state.bag.includes(ev.special.reqItem)) {
+      opts.unshift(['★', ev.special, true]);
+    }
+
+    opts.forEach(([key, opt, isSpecial]) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn' + (isSpecial ? ' special' : '');
+      // 隐藏属性加减剧透，仅展示选项本身（特殊道具选项保留金色标记）
+      btn.innerHTML = `
+        <div class="choice-key">${key}</div>
+        <div class="choice-text">
+          <div class="choice-main">${opt.main}</div>
+          ${isSpecial ? '<div class="choice-sub">✨ 触发随身道具隐藏选项</div>' : ''}
+        </div>
+      `;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        applyChoice(ev, opt.main, opt.fn(hasTalent));
+      });
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  showPrologue();
+})();
+</script>
+</body>
+</html>
