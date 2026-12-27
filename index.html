@@ -193,6 +193,24 @@
     background: rgba(56, 189, 248, 0.14); color: #bae6fd;
     font-size: 10.5px; font-weight: 800; cursor: pointer; flex-shrink: 0;
   }
+  .codex-btn {
+    padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(250, 204, 21, 0.5);
+    background: rgba(250, 204, 21, 0.14); color: #fde047;
+    font-size: 10.5px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+  }
+  .codex-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 7px; overflow-y: auto; padding-right: 2px;
+  }
+  .c-card {
+    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px; padding: 8px; text-align: left; font-size: 11px;
+  }
+  .c-card.unlocked {
+    background: rgba(250, 204, 21, 0.1); border-color: rgba(250, 204, 21, 0.5);
+  }
+  .c-title { font-weight: 900; color: #f8fafc; font-size: 12px; margin-bottom: 2px; }
+  .c-card.unlocked .c-title { color: #fde047; }
+  .c-hint { font-size: 10px; color: #94a3b8; line-height: 1.35; }
 
   /* 当日结果反馈标签组 */
   .delta-pills {
@@ -250,6 +268,28 @@
   .story-card.pop-in { animation: cardPop 0.24s cubic-bezier(.22,1,.36,1); }
   .story-card.lucky-glow { border-color: rgba(250, 204, 21, 0.65); }
   .story-card.tragic-glow { border-color: rgba(244, 63, 94, 0.6); box-shadow: 0 0 32px rgba(244, 63, 94, 0.18); }
+  .story-card.boss-glow { border-color: rgba(192, 132, 252, 0.85); box-shadow: 0 0 36px rgba(168, 85, 247, 0.28); }
+
+  .bond-banner {
+    margin-top: 6px; padding: 4px 10px; border-radius: 999px;
+    background: linear-gradient(90deg, rgba(250, 204, 21, 0.24), rgba(244, 63, 94, 0.24));
+    border: 1px solid rgba(250, 204, 21, 0.65); color: #fef08a;
+    font-size: 11px; font-weight: 900; display: none;
+  }
+  .bond-banner.show { display: inline-block; }
+
+  .poster-modal {
+    position: fixed; inset: 0; z-index: 40;
+    background: rgba(5, 8, 18, 0.9); backdrop-filter: blur(8px);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 18px; gap: 10px;
+  }
+  .poster-modal.open { display: flex; }
+  .poster-modal img {
+    max-height: 74vh; max-width: 92vw; border-radius: 16px;
+    border: 1px solid rgba(250, 204, 21, 0.45); box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
+  }
+  .poster-tip { font-size: 12px; color: #fde047; font-weight: 800; }
 
   @keyframes cardPop {
     from { opacity: 0.45; transform: translateY(7px) scale(0.97); }
@@ -389,11 +429,13 @@
   <div class="bag-row">
     <span class="bag-label">🎒</span>
     <div class="bag-items" id="bag-items"><span class="item-empty">暂无道具</span></div>
+    <button class="codex-btn" id="codex-btn">🏆 图鉴</button>
     <button class="history-btn" id="history-btn">📜 历程 (0)</button>
   </div>
 
   <div class="story-card" id="story-card">
     <div class="scene-tag red" id="scene-tag">惨案现场</div>
+    <div class="bond-banner" id="bond-banner"></div>
     <div class="scene-avatar" id="scene-avatar">💔</div>
     <div class="rank-stamp" id="rank-stamp" style="display:none;"></div>
     <div class="scene-title" id="scene-title">生活费刚发 1 天，只剩 ¥100！</div>
@@ -421,6 +463,24 @@
   </div>
 </div>
 
+<!-- 战绩海报预览弹窗 -->
+<div class="poster-modal" id="poster-modal">
+  <div class="poster-tip">📸 长按下方海报保存，发评论区/朋友圈炫耀！</div>
+  <img id="poster-img" alt="战绩海报" />
+  <button class="history-close" id="poster-close" style="padding:8px 22px;font-size:13px;">关闭海报</button>
+</div>
+
+<!-- 12结局图鉴抽屉 -->
+<div class="history-modal" id="codex-modal">
+  <div class="history-box">
+    <div class="history-head">
+      <span id="codex-head-text">🏆 结局图鉴 (0 / 12)</span>
+      <button class="history-close" id="codex-close">关闭</button>
+    </div>
+    <div class="codex-grid" id="codex-grid"></div>
+  </div>
+</div>
+
 <script>
 (() => {
   const MAX_DAYS = 30;
@@ -443,6 +503,66 @@
   const historyClose = document.getElementById('history-close');
   const historyList = document.getElementById('history-list');
   const deltaPills = document.getElementById('delta-pills');
+  const bondBanner = document.getElementById('bond-banner');
+  const posterModal = document.getElementById('poster-modal');
+  const posterImg = document.getElementById('poster-img');
+  const posterClose = document.getElementById('poster-close');
+  posterClose.addEventListener('pointerdown', (e) => { e.preventDefault(); posterModal.classList.remove('open'); });
+  const codexBtn = document.getElementById('codex-btn');
+  const codexModal = document.getElementById('codex-modal');
+  const codexClose = document.getElementById('codex-close');
+  const codexHeadText = document.getElementById('codex-head-text');
+  const codexGrid = document.getElementById('codex-grid');
+
+  // 12种结局图鉴定义（本地永久存档）
+  const CODEX_LIST = [
+    { key: 'buffett',  icon: '👑', name: 'SSS+ 寝室巴菲特', hint: '隐藏：第12天后余额冲破 ¥260' },
+    { key: 'ex_back',  icon: '💘', name: 'SSS+ 前任跪求复合', hint: '隐藏：活满30天余额≥¥200且心态≥85' },
+    { key: 'freeload', icon: '🍜', name: 'SSS 白嫖之神', hint: '隐藏：单局6次以上神反转通关' },
+    { key: 'miracle',  icon: '🛡️', name: 'SS 医学奇迹', hint: '隐藏：触发羁绊复活并活满30天' },
+    { key: 'sss',      icon: '💰', name: 'SSS 当代财神爷', hint: '活满30天，余额 ≥ ¥150' },
+    { key: 's_plus',   icon: '🔥', name: 'S+ 究极省钱神', hint: '活满30天，余额 ¥80~149' },
+    { key: 's_rank',   icon: '🎖️', name: 'S 理财天花板', hint: '活满30天，余额 ¥40~79' },
+    { key: 'a_rank',   icon: '😅', name: 'A 稳健生存大师', hint: '活满30天，余额 ¥15~39' },
+    { key: 'b_rank',   icon: '🫠', name: 'B 极限卡线苟王', hint: '活满30天，余额 ¥0~14' },
+    { key: 'fail_m',   icon: '💸', name: 'F 当场破产', hint: '半路余额跌破 ¥0 出局' },
+    { key: 'fail_e',   icon: '🚑', name: 'D 饿晕早八路', hint: '半路体力归零出局' },
+    { key: 'fail_o',   icon: '🤡', name: 'C 心态彻底崩盘', hint: '半路心态归零出局' }
+  ];
+
+  function loadCodex() {
+    try { return JSON.parse(localStorage.getItem('cs_endings_v1') || '{}'); } catch (_) { return {}; }
+  }
+  function unlockCodex(key) {
+    const data = loadCodex();
+    const isNew = !data[key];
+    data[key] = (data[key] || 0) + 1;
+    try { localStorage.setItem('cs_endings_v1', JSON.stringify(data)); } catch (_) {}
+    updateCodexBtn();
+    return isNew;
+  }
+  function updateCodexBtn() {
+    const count = Object.keys(loadCodex()).length;
+    codexBtn.textContent = `🏆 图鉴 (${count}/12)`;
+  }
+  codexBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); sfx('tap');
+    const data = loadCodex();
+    const count = Object.keys(data).length;
+    codexHeadText.textContent = `🏆 结局图鉴 (${count} / ${CODEX_LIST.length})`;
+    codexGrid.innerHTML = CODEX_LIST.map((c) => {
+      const times = data[c.key] || 0;
+      return `
+        <div class="c-card ${times > 0 ? 'unlocked' : ''}">
+          <div class="c-title">${times > 0 ? `${c.icon} ${c.name}` : '🔒 ???'}</div>
+          <div class="c-hint">${times > 0 ? `已达成 ${times} 次｜${c.hint}` : `线索：${c.hint}`}</div>
+        </div>
+      `;
+    }).join('');
+    codexModal.classList.add('open');
+  });
+  codexClose.addEventListener('pointerdown', (e) => { e.preventDefault(); sfx('tap'); codexModal.classList.remove('open'); });
+  updateCodexBtn();
   const storyCard = document.getElementById('story-card');
   const sceneTag = document.getElementById('scene-tag');
   const sceneAvatar = document.getElementById('scene-avatar');
@@ -865,16 +985,49 @@
 
   const ALL_EVENTS = [...EVENT_POOL, ...EXTRA_EVENTS];
 
+  // 6 组隐藏天赋羁绊（选3个天赋时凑齐任意2个即自动激活）
+  const BONDS = [
+    { id: 'capitalist', name: '🔥 校园资本家', ids: ['y3', 'p6', 'g3', 'g9', 'b4'], desc: '所有赚钱/副业收益再乘 1.4 倍！' },
+    { id: 'unkillable', name: '🛡️ 不死小强', ids: ['p1', 'b7', 'b2', 'g8', 'w1'], desc: '首次体力归零时原地满血复活至 50！' },
+    { id: 'freeload',   name: '👑 白嫖教主', ids: ['y1', 'p2', 'g7', 'p5', 'r3'], desc: '所有免费选项额外 +5 心态 +3 体力！' },
+    { id: 'saint',      name: '🧘 圣人模式', ids: ['b1', 'b8', 'g1', 'w3', 'g4'], desc: '首次心态归零时原地复活至 50！' },
+    { id: 'buffett',    name: '💰 寝室巴菲特', ids: ['r1', 'y2', 'y4', 'r2', 'b6'], desc: '开局再送 +¥15 且全场消费再打 9 折！' },
+    { id: 'soldier',    name: '⚡ 宿舍特种兵', ids: ['p3', 'b3', 'w6', 'g10', 'w8'], desc: '每天基础体力消耗从 -5 降为 -3！' }
+  ];
+
+  // 每 10 天一场校园大事件 Boss 战（Day 10 / Day 20 / Day 30）
+  const BOSS_EVENTS = {
+    10: {
+      isBoss: true, tag: '🌪️ Day 10 · 期中 Boss 战', emoji: '📝', title: '全校体测 1000 米 + 突击期中',
+      desc: '第十天迎来魔鬼周！上午刚跑完 1000 米体测，下午突击期中考试，体力心态双重暴击！',
+      a: { main: '花 12 块买功能饮料 + 营养餐硬扛', fn: () => ({ m: -12, e: +16, o: +12, log: 'Day10 Boss战稳健补给顺利过关', msg: '补给拉满！体测满分、期中稳过，室友直呼内行！' }) },
+      b: { main: '一分不花，纯靠意志力死撑到底！', fn: () => ({ m: 0, e: -20, o: -8, lucky: true, log: 'Day10 Boss战0元硬扛魔鬼周', msg: '虽然累到怀疑人生，但一分钱没花硬扛过去了！' }) }
+    },
+    20: {
+      isBoss: true, tag: '🌪️ Day 20 · 双十一 Boss 战', emoji: '🛍️', title: '双十一零点 + 校园美食节',
+      desc: '熬到第二十天，全校都在逛美食节、拼双十一满减，你的钱包和理智正遭受史诗级考验！',
+      a: { main: '反手去美食节帮摊主吆喝打工 3 小时', fn: () => ({ m: +28, e: -18, o: +10, earn: true, lucky: true, log: 'Day20 双十一美食节反向打工赚 ¥28', msg: '✨ 别人花钱你赚钱！嗓子喊哑了但现结 ¥28 还蹭了烤冷面！' }) },
+      b: { main: '彻底放飞一次，花 20 块逛吃解压', fn: () => ({ m: -20, e: +22, o: +26, msg: '烤冷面配冰粉，积攒 20 天的委屈瞬间烟消云散！' }) }
+    },
+    30: {
+      isBoss: true, tag: '🌪️ Day 30 · 终极决战', emoji: '🏆', title: '月底最后一夜：寝室狂欢局',
+      desc: '明天生活费就到账！室友们提议今晚 AA 吃顿大餐庆祝活过地狱一个月！',
+      a: { main: '豪气 AA 18 块，体面庆祝通关！', fn: () => ({ m: -18, e: +20, o: +25, lucky: true, log: 'Day30 终极决战豪气AA完美收官', msg: '✨ 敬自己一杯！明天又是满血复活的一条好汉！' }) },
+      b: { main: '守住最后一块钱，笑着看大家吃', fn: () => ({ m: 0, e: +5, o: +8, msg: '绝不倒在黎明前！保住余额冲击最高评级！' }) }
+    }
+  };
+
   let state = {
     phase: 'prologue', // prologue | draft | play | end
     prologue: null,
     day: 1, money: 100, energy: 68, mood: 65,
-    talents: [], bag: [], logs: [], history: [], queue: [],
-    luckyCount: 0, totalSpent: 0, totalEarned: 0,
+    talents: [], bonds: [], bag: [], logs: [], history: [], queue: [],
+    luckyCount: 0, totalSpent: 0, totalEarned: 0, revived: false,
     rerollsLeft: 3, draftPool: [], selectedIds: []
   };
 
   function hasTalent(id) { return state.talents.some((t) => t.id === id); }
+  function hasBond(id) { return state.bonds.some((b) => b.id === id); }
 
   function pickWeightedTalents(count) {
     const picked = [], used = new Set();
@@ -929,11 +1082,12 @@
   }
 
   function popCard(mode = '') {
-    storyCard.classList.remove('pop-in', 'lucky-glow', 'tragic-glow');
+    storyCard.classList.remove('pop-in', 'lucky-glow', 'tragic-glow', 'boss-glow');
     void storyCard.offsetWidth;
     storyCard.classList.add('pop-in');
     if (mode === 'lucky') storyCard.classList.add('lucky-glow');
     if (mode === 'tragic') storyCard.classList.add('tragic-glow');
+    if (mode === 'boss') storyCard.classList.add('boss-glow');
   }
 
   // 1. 开局苦主惨案序章
@@ -942,10 +1096,11 @@
     state = {
       phase: 'prologue', prologue: p,
       day: 1, money: 100, energy: 68, mood: 65,
-      talents: [], bag: [], logs: [], history: [], queue: [],
-      luckyCount: 0, totalSpent: 0, totalEarned: 0,
+      talents: [], bonds: [], bag: [], logs: [], history: [], queue: [],
+      luckyCount: 0, totalSpent: 0, totalEarned: 0, revived: false,
       rerollsLeft: 3, draftPool: [], selectedIds: []
     };
+    bondBanner.classList.remove('show');
     renderHUD();
     popCard('tragic');
 
@@ -1055,6 +1210,15 @@
 
   function startSurvival() {
     state.talents = state.draftPool.filter((t) => state.selectedIds.includes(t.id));
+    // 检测隐藏天赋羁绊（命中任意2个即激活）
+    state.bonds = BONDS.filter((b) => state.talents.filter((t) => b.ids.includes(t.id)).length >= 2);
+    if (hasBond('buffett')) state.money += 15;
+    if (state.bonds.length) {
+      bondBanner.textContent = `✨ 激活羁绊：${state.bonds.map((b) => b.name).join(' + ')}`;
+      bondBanner.classList.add('show');
+    } else {
+      bondBanner.classList.remove('show');
+    }
     state.phase = 'play';
     sfx('lucky');
     burst(32, ['#fde047', '#34d399', '#38bdf8', '#fb7185']);
@@ -1120,15 +1284,82 @@
     return `评语：极限卡线活满 30 天！最后兜里只剩 ¥${state.money.toFixed(1)}，多买一瓶矿泉水当场就得破产。虽然过程惨烈，但你硬是扛过了【${pName}】地狱开局！`;
   }
 
-  function showEnding(rank, badge, title, isWin) {
+  // Canvas 纯离线绘制炫耀战绩海报图
+  function generatePoster(rank, badge, title, beatPct, commentText) {
+    const c = document.createElement('canvas');
+    c.width = 720; c.height = 1080;
+    const g = c.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, 720, 1080);
+    bg.addColorStop(0, '#0b1022'); bg.addColorStop(0.5, '#161f38'); bg.addColorStop(1, '#090d1a');
+    g.fillStyle = bg; g.fillRect(0, 0, 720, 1080);
+
+    // 霓虹边框
+    g.strokeStyle = 'rgba(250, 204, 21, 0.55)'; g.lineWidth = 4;
+    g.strokeRect(26, 26, 668, 1028);
+
+    g.fillStyle = '#fde047'; g.font = 'bold 28px sans-serif'; g.textAlign = 'center';
+    g.fillText('《100块活一个月 · 大学生生存战绩》', 360, 92);
+
+    g.fillStyle = '#94a3b8'; g.font = '22px sans-serif';
+    g.fillText(`开局惨案：${state.prologue.name} ｜ ${badge}`, 360, 138);
+
+    // 大印章评级
+    g.fillStyle = '#fb923c'; g.font = '900 130px sans-serif';
+    g.fillText(rank, 360, 290);
+    g.fillStyle = '#ffffff'; g.font = 'bold 42px sans-serif';
+    g.fillText(title, 360, 355);
+
+    // 核心数据四宫格
+    const cards = [
+      ['最终余额', `¥${state.money.toFixed(1)}`],
+      ['击败全国大学生', `${beatPct}%`],
+      ['存活天数', `${Math.min(MAX_DAYS, state.day - (rank !== 'F' && rank !== 'D' && rank !== 'C' ? 1 : 0))} / ${MAX_DAYS} 天`],
+      ['总花销 / 总赚取', `-¥${state.totalSpent.toFixed(0)} / +¥${state.totalEarned.toFixed(0)}`]
+    ];
+    cards.forEach(([k, v], i) => {
+      const x = i % 2 === 0 ? 58 : 374, y = i < 2 ? 400 : 515;
+      g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(x, y, 288, 96);
+      g.strokeStyle = 'rgba(148,163,184,0.25)'; g.lineWidth = 2; g.strokeRect(x, y, 288, 96);
+      g.fillStyle = '#94a3b8'; g.font = '20px sans-serif'; g.fillText(k, x + 144, y + 36);
+      g.fillStyle = '#fde047'; g.font = 'bold 30px sans-serif'; g.fillText(v, x + 144, y + 76);
+    });
+
+    // 天赋与羁绊
+    g.fillStyle = '#cbd5e1'; g.font = 'bold 23px sans-serif';
+    g.fillText(`携带天赋：${state.talents.map((t) => t.name).join(' · ')}`, 360, 668);
+    if (state.bonds.length) {
+      g.fillStyle = '#fde047'; g.font = 'bold 24px sans-serif';
+      g.fillText(`激活隐藏羁绊：${state.bonds.map((b) => b.name).join(' ')}`, 360, 710);
+    }
+
+    // 评语自动换行
+    g.textAlign = 'left'; g.fillStyle = '#e2e8f0'; g.font = '22px sans-serif';
+    let line = '', y = 768;
+    for (const ch of commentText) {
+      if (g.measureText(line + ch).width > 590) {
+        g.fillText(line, 64, y); line = ch; y += 34;
+        if (y > 970) break;
+      } else line += ch;
+    }
+    if (line && y <= 970) g.fillText(line, 64, y);
+
+    g.textAlign = 'center'; g.fillStyle = '#64748b'; g.font = '20px sans-serif';
+    g.fillText('你能用 100 块活满 30 天吗？截图发评论区比比！', 360, 1025);
+
+    posterImg.src = c.toDataURL('image/png');
+    posterModal.classList.add('open');
+  }
+
+  function showEnding(rank, badge, title, isWin, codexKey) {
     state.phase = 'end';
+    const isNewUnlock = codexKey ? unlockCodex(codexKey) : false;
     renderHUD();
     popCard(isWin ? 'lucky' : 'tragic');
     if (isWin) { sfx('lucky'); burst(75, ['#fde047', '#34d399', '#38bdf8', '#fb7185']); }
     else sfx('bad');
 
     sceneTag.className = 'scene-tag ' + (isWin ? 'gold' : 'red');
-    sceneTag.textContent = badge;
+    sceneTag.textContent = (isNewUnlock ? '🆕 新解锁图鉴 · ' : '') + badge;
     sceneAvatar.style.display = 'none';
     talentPoolEl.style.display = 'none';
     prologueQuote.style.display = 'none';
@@ -1145,20 +1376,35 @@
       <div class="summary-item">存活天数<b>${Math.min(MAX_DAYS, state.day - (isWin ? 1 : 0))} / ${MAX_DAYS} 天</b></div>
       <div class="summary-item">总花销 / 总赚取<b>-¥${state.totalSpent.toFixed(0)} / +¥${state.totalEarned.toFixed(0)}</b></div>
     `;
+    const commentText = buildEndingComment(isWin);
     endingComment.style.display = 'block';
-    endingComment.textContent = buildEndingComment(isWin);
+    endingComment.textContent = commentText;
     endingLog.style.display = 'block';
     endingLog.innerHTML = state.logs.length
       ? `<b>📌 本局关键操作：</b><br>` + state.logs.slice(0, 2).map((l) => `· ${l}`).join('<br>')
-      : `<b>📌 提示：</b>点右上角「📜 历程」可复盘每一天的选择，截图发评论区比比谁活得久！`;
+      : `<b>📌 提示：</b>点右上角「📜 历程」可复盘每一天的选择！`;
 
     feedbackBanner.classList.remove('show');
     choicesEl.innerHTML = '';
+    const row = document.createElement('div');
+    row.className = 'choices-row';
+
+    const posterBtn = document.createElement('button');
+    posterBtn.className = 'choice-btn reroll';
+    posterBtn.textContent = '📸 生成战绩海报';
+    posterBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); sfx('lucky');
+      generatePoster(rank, badge, title, beatPct, commentText);
+    });
+
     const btn = document.createElement('button');
     btn.className = 'choice-btn cta';
-    btn.textContent = isWin ? '🔁 再挑战一次苦主开局' : '🔁 不服气！重新抽天赋再战';
+    btn.textContent = isWin ? '🔁 再挑战一次' : '🔁 不服气再战';
     btn.addEventListener('pointerdown', (e) => { e.preventDefault(); sfx('tap'); showPrologue(); });
-    choicesEl.appendChild(btn);
+
+    row.appendChild(posterBtn);
+    row.appendChild(btn);
+    choicesEl.appendChild(row);
   }
 
   function applyChoice(ev, pickLabel, res) {
@@ -1188,10 +1434,15 @@
     if (do_ < 0 && hasTalent('b1')) do_ = Math.ceil(do_ / 2);
     if (do_ > 0 && hasTalent('w10')) do_ += 2;
 
-    // 地狱生存日常消耗：每天基础饭钱 -¥4、体力 -5、心态 -3
+    // 羁绊增益：校园资本家 / 寝室巴菲特 / 白嫖教主 / 宿舍特种兵
+    if (dm < 0 && hasBond('buffett')) dm *= 0.9;
+    if (res.earn && dm > 0 && hasBond('capitalist')) dm *= 1.4;
+    if (dm === 0 && hasBond('freeload')) { do_ += 5; de += 3; }
+
+    // 地狱生存日常消耗：每天基础饭钱 -¥4、体力 -5（特种兵-3）、心态 -3
     const baseCost = hasTalent('r1') ? -2.5 : -4;
     dm = Math.round((dm + baseCost) * 10) / 10;
-    de -= 5;
+    de -= hasBond('soldier') ? 3 : 5;
     do_ -= 3;
 
     if (dm < 0) state.totalSpent += Math.abs(dm);
@@ -1200,6 +1451,16 @@
     state.money = Math.round((state.money + dm) * 10) / 10;
     state.energy = Math.min(100, state.energy + de);
     state.mood = Math.min(100, state.mood + do_);
+
+    // 羁绊复活检测（不死小强 / 圣人模式）
+    let reviveMsg = '';
+    if (state.energy <= 0 && hasBond('unkillable') && !state.revived) {
+      state.energy = 50; state.revived = true;
+      reviveMsg = ' 🛡️ 羁绊【不死小强】发动！濒死原地复活至 50 体力！';
+    } else if (state.mood <= 0 && hasBond('saint') && !state.revived) {
+      state.mood = 50; state.revived = true;
+      reviveMsg = ' 🧘 羁绊【圣人模式】发动！心态回满至 50！';
+    }
 
     let gainedItemName = '';
     if (res.useItem) {
@@ -1221,7 +1482,7 @@
     else sfx('tap');
 
     // 组装结果文案与属性变化标签
-    const fullMsg = res.msg + (hasTalent('r1') ? '（宿舍财神爷利息 +¥2.5）' : '');
+    const fullMsg = res.msg + (hasTalent('r1') ? '（宿舍财神爷利息 +¥1.5）' : '') + reviveMsg;
     const pills = [];
     const statParts = [];
     if (dm !== 0) {
@@ -1282,24 +1543,37 @@
   }
 
   function pickNextEvent() {
+    if (BOSS_EVENTS[state.day]) return BOSS_EVENTS[state.day];
     return state.queue[state.day - 1];
   }
 
   function renderTurn() {
     deltaPills.style.display = 'none';
-    if (state.money < 0) return showEnding('F', '结局 · 当场破产', `第 ${state.day} 天余额归零`, false);
-    if (state.energy <= 0) return showEnding('D', '结局 · 省晕了', `第 ${state.day} 天饿晕在早八路上`, false);
-    if (state.mood <= 0) return showEnding('C', '结局 · 心态崩盘', `第 ${state.day} 天报复性消费`, false);
+    if (state.money < 0) return showEnding('F', '结局 · 当场破产', `第 ${state.day} 天余额归零`, false, 'fail_m');
+    if (state.energy <= 0) return showEnding('D', '结局 · 省晕了', `第 ${state.day} 天饿晕在早八路上`, false, 'fail_e');
+    if (state.mood <= 0) return showEnding('C', '结局 · 心态崩盘', `第 ${state.day} 天报复性消费`, false, 'fail_o');
+
+    // 提前财富自由隐藏结局
+    if (state.money >= 260 && state.day >= 12) {
+      return showEnding('SSS+', '👑 隐藏结局 · 提前财富自由', '寝室巴菲特', true, 'buffett');
+    }
+
     if (state.day > MAX_DAYS) {
+      // 隐藏结局优先判定
+      if (state.money >= 200 && state.mood >= 85) return showEnding('SSS+', '💘 隐藏结局 · 爽文打脸', '前任连夜跪求复合', true, 'ex_back');
+      if (state.revived) return showEnding('SS', '🛡️ 隐藏结局 · 医学奇迹', '濒死反杀活满30天', true, 'miracle');
+      if (state.luckyCount >= 6) return showEnding('SSS', '🍜 隐藏结局 · 白嫖之神', '全校最欧生存传说', true, 'freeload');
+
       const rank = state.money >= 150 ? 'SSS' : state.money >= 80 ? 'S+' : state.money >= 40 ? 'S' : state.money >= 15 ? 'A' : 'B';
-      const title = state.money >= 150 ? '当代大学生财神爷' : state.money >= 80 ? '究极省钱之神' : state.money >= 40 ? '宿舍理财天花板' : '极限卡线苟王';
-      return showEnding(rank, '结局 · 活满 30 天通关！', title, true);
+      const title = state.money >= 150 ? '当代大学生财神爷' : state.money >= 80 ? '究极省钱之神' : state.money >= 40 ? '宿舍理财天花板' : state.money >= 15 ? '稳健生存大师' : '极限卡线苟王';
+      const cKey = state.money >= 150 ? 'sss' : state.money >= 80 ? 's_plus' : state.money >= 40 ? 's_rank' : state.money >= 15 ? 'a_rank' : 'b_rank';
+      return showEnding(rank, '结局 · 活满 30 天通关！', title, true, cKey);
     }
 
     const ev = pickNextEvent();
     renderHUD();
-    popCard('');
-    sceneTag.className = 'scene-tag';
+    popCard(ev.isBoss ? 'boss' : '');
+    sceneTag.className = 'scene-tag' + (ev.isBoss ? ' red' : '');
     sceneTag.textContent = ev.tag;
     sceneAvatar.style.display = 'flex';
     sceneAvatar.textContent = ev.emoji;
