@@ -70,6 +70,27 @@
     gap: 8px;
   }
 
+  .hero-header {
+    text-align: center;
+    padding: 4px 0 2px;
+    display: none;
+  }
+  .hero-header.show { display: block; }
+  .hero-title {
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, #ffffff 0%, #fde047 55%, #fb7185 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .hero-sub {
+    margin-top: 4px;
+    font-size: 12.5px;
+    color: #94a3b8;
+    font-weight: 700;
+  }
+
   .top-strip {
     display: flex;
     justify-content: space-between;
@@ -418,13 +439,18 @@
 <canvas id="fx-canvas"></canvas>
 
 <div class="app">
-  <div class="top-strip">
+  <div class="hero-header show" id="hero-header">
+    <div class="hero-title">《100块活一个月》</div>
+    <div class="hero-sub">大学生生存模拟 · 抽 3 个天赋，用最后 ¥100 硬扛 30 天</div>
+  </div>
+
+  <div class="top-strip" id="top-strip">
     <div class="day-pill" id="day-pill">序章</div>
     <div class="talent-strip" id="talent-strip"></div>
     <button class="mute-btn" id="mute-btn" aria-label="音效">🔊</button>
   </div>
 
-  <div class="hud">
+  <div class="hud" id="hud-bar">
     <div class="stat-card" id="card-money">
       <div class="stat-head"><span>💰 余额</span><span id="money-tag">危急</span></div>
       <div class="stat-val money" id="val-money">¥100.0</div>
@@ -442,7 +468,7 @@
     </div>
   </div>
 
-  <div class="bag-row">
+  <div class="bag-row" id="bag-bar">
     <span class="bag-label">🎒</span>
     <div class="bag-items" id="bag-items"><span class="item-empty">暂无道具</span></div>
     <button class="codex-btn" id="codex-btn">🏆 图鉴</button>
@@ -510,6 +536,10 @@
 <script>
 (() => {
   const MAX_DAYS = 30;
+  const heroHeader = document.getElementById('hero-header');
+  const topStrip = document.getElementById('top-strip');
+  const hudBar = document.getElementById('hud-bar');
+  const bagBar = document.getElementById('bag-bar');
   const dayPill = document.getElementById('day-pill');
   const talentStrip = document.getElementById('talent-strip');
   const muteBtn = document.getElementById('mute-btn');
@@ -1143,6 +1173,12 @@
   }
 
   function renderHUD() {
+    const isIntro = state.phase === 'prologue' || state.phase === 'mode';
+    heroHeader.classList.toggle('show', isIntro);
+    topStrip.style.display = isIntro ? 'none' : 'flex';
+    hudBar.style.display = isIntro ? 'none' : 'grid';
+    bagBar.style.display = isIntro ? 'none' : 'flex';
+
     valMoney.textContent = `¥${state.money.toFixed(1)}`;
     valEnergy.textContent = String(state.energy);
     valMood.textContent = String(state.mood);
@@ -1236,38 +1272,67 @@
     prologueQuote.innerHTML = `${p.quote}<br><b style="color:#fde047;">⚠️ 生存铁律：每天过夜自动扣基础饭钱、体力与心态，任一项归零即刻出局！</b>`;
 
     choicesEl.innerHTML = '';
+    const nextBtn = document.createElement('button');
+    nextBtn.className = 'choice-btn cta';
+    nextBtn.textContent = '👉 含泪接受 ¥100，选择挑战难度';
+    nextBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); sfx('tap');
+      showModeSelect();
+    });
+    choicesEl.appendChild(nextBtn);
+  }
+
+  // 1.5 独立难度选择界面
+  function showModeSelect() {
+    state.phase = 'mode';
+    renderHUD();
+    popCard('');
+
+    sceneTag.className = 'scene-tag gold';
+    sceneTag.textContent = '选择你的生存难度';
+    setSceneIcon('Boss', '🔥');
+    prologueQuote.style.display = 'none';
+    sceneTitle.textContent = '你敢挑战哪个难度？';
+    sceneDesc.textContent = '普通模式适合新手体验，地狱模式 95% 活不过 20 天，懦夫模式直接明牌剧透属性！';
+
+    choicesEl.innerHTML = '';
+
+    // 1. 最易：🐔 懦夫模式（冰蓝渐变）
     const cowardBtn = document.createElement('button');
     cowardBtn.className = 'choice-btn';
-    cowardBtn.style.cssText = 'background:rgba(56,189,248,0.14);border-color:rgba(56,189,248,0.5);justify-content:center;text-align:center;';
-    cowardBtn.innerHTML = `<div class="choice-text" style="text-align:center;"><div class="choice-main" style="color:#7dd3fc;">🐔 懦夫模式（直接剧透属性变化）</div><div class="choice-sub">数值独立偏移防抄作业 ｜ 通关印上“懦夫”标签</div></div>`;
+    cowardBtn.style.cssText = 'background:linear-gradient(135deg,rgba(14,165,233,0.24),rgba(56,189,248,0.12));border-color:rgba(56,189,248,0.65);justify-content:center;text-align:center;';
+    cowardBtn.innerHTML = `<div class="choice-text" style="text-align:center;"><div class="choice-main" style="color:#7dd3fc;">🐔 懦夫模式 · 上帝视角明牌</div><div class="choice-sub" style="color:#bae6fd;">刷5次锁3个｜直接剧透属性涨跌，通关贴“懦夫”标签！</div></div>`;
     cowardBtn.addEventListener('pointerdown', (e) => {
       e.preventDefault(); sfx('tap');
       state.mode = 'coward'; state.energy = 82; state.mood = 72;
       showTalentDraft();
     });
 
+    // 2. 中等：🟢 普通模式（翡翠青绿渐变，告别黄色）
     const normalBtn = document.createElement('button');
-    normalBtn.className = 'choice-btn cta';
-    normalBtn.textContent = '🟢 普通模式（隐藏属性 · 每日 -¥2.5/-2体/-2心）';
+    normalBtn.className = 'choice-btn';
+    normalBtn.style.cssText = 'background:linear-gradient(135deg,rgba(16,185,129,0.28),rgba(5,150,105,0.16));border-color:rgba(52,211,153,0.75);justify-content:center;text-align:center;box-shadow:0 8px 22px rgba(16,185,129,0.22);';
+    normalBtn.innerHTML = `<div class="choice-text" style="text-align:center;"><div class="choice-main" style="color:#6ee7b7;">🟢 普通模式 · 真实大学生生存</div><div class="choice-sub" style="color:#a7f3d0;">刷3次锁1个｜隐藏属性全靠直觉博弈，你能撑满30天吗？</div></div>`;
     normalBtn.addEventListener('pointerdown', (e) => {
       e.preventDefault(); sfx('tap');
       state.mode = 'normal'; state.energy = 80; state.mood = 72;
       showTalentDraft();
     });
 
+    // 3. 最难：🔥 地狱折磨模式（深红霓虹渐变）
     const hardBtn = document.createElement('button');
     hardBtn.className = 'choice-btn';
-    hardBtn.style.cssText = 'background:linear-gradient(135deg,rgba(225,29,72,0.32),rgba(159,18,57,0.22));border-color:rgba(244,63,94,0.75);justify-content:center;text-align:center;';
-    hardBtn.innerHTML = `<div class="choice-text" style="text-align:center;"><div class="choice-main" style="color:#fda4af;">🔥 地狱折磨模式（95%活不过20天）</div><div class="choice-sub" style="color:#fecdd3;">每日硬扣 -¥4 / -5体力 / -3心态 ｜ 初始 68体 65心</div></div>`;
+    hardBtn.style.cssText = 'background:linear-gradient(135deg,rgba(225,29,72,0.34),rgba(136,19,55,0.22));border-color:rgba(244,63,94,0.8);justify-content:center;text-align:center;box-shadow:0 8px 22px rgba(244,63,94,0.22);';
+    hardBtn.innerHTML = `<div class="choice-text" style="text-align:center;"><div class="choice-main" style="color:#fda4af;">🔥 地狱折磨模式 · 95%活不过20天</div><div class="choice-sub" style="color:#fecdd3;">刷3次不可锁｜每日硬扣 ¥4/5体/3心，专治各种不服！</div></div>`;
     hardBtn.addEventListener('pointerdown', (e) => {
       e.preventDefault(); sfx('bad');
       state.mode = 'hard'; state.energy = 68; state.mood = 65;
       showTalentDraft();
     });
 
+    choicesEl.appendChild(cowardBtn);
     choicesEl.appendChild(normalBtn);
     choicesEl.appendChild(hardBtn);
-    choicesEl.appendChild(cowardBtn);
   }
 
   // 2. 六品级42天赋 5选3 + 刷新3次
@@ -1605,28 +1670,50 @@
       if (hasTalent('g10')) de = Math.min(0, de + 3);
     } else if (de > 0 && hasTalent('w8')) de += 2;
     if (do_ < 0 && hasTalent('b1')) do_ = Math.ceil(do_ / 2);
-    // 心态涨幅温和压缩，避免随便点两下就满100
-    if (do_ > 8) do_ = Math.round(8 + (do_ - 8) * 0.55);
     if (do_ > 0 && hasTalent('w10')) do_ += 2;
+
+    // 进阶底层逻辑：所有选项结果与当前「体力 / 心态」实时动态挂钩
+    let stateNotes = [];
+    // 1. 现实挂钩：纯抠门省钱（0花费且非神反转/非赚钱）会积累委屈感，真实扣心态
+    if (dm === 0 && !res.lucky && !res.earn && do_ <= 4) {
+      do_ -= 3;
+    }
+    // 2. 体力状态联动：精力充沛赚钱效率+25%；体力透支赚钱打7折且负面惩罚加剧
+    if (state.energy >= 75 && res.earn && dm > 0) {
+      dm *= 1.25;
+      stateNotes.push('⚡精力充沛多赚25%');
+    } else if (state.energy <= 35) {
+      if (res.earn && dm > 0) { dm *= 0.7; stateNotes.push('💦疲惫打工收益打7折'); }
+      if (de < 0) de = Math.floor(de * 1.3);
+      if (do_ < 0) do_ = Math.floor(do_ * 1.3);
+    }
+    // 3. 心态状态联动：心情极佳消费9折；心态濒崩易冲动多花25%且加速破防
+    if (state.mood >= 75 && dm < 0) {
+      dm *= 0.9;
+      stateNotes.push('😄心态好理智省10%');
+    } else if (state.mood <= 35) {
+      if (dm < 0) { dm *= 1.25; stateNotes.push('😵心态濒崩冲动多花25%'); }
+      do_ -= 3;
+      stateNotes.push('💔情绪低落额外-3心态');
+    }
 
     // 羁绊增益：校园资本家 / 寝室巴菲特 / 白嫖教主 / 宿舍特种兵
     if (dm < 0 && hasBond('buffett')) dm *= 0.9;
     if (res.earn && dm > 0 && hasBond('capitalist')) dm *= 1.4;
-    if (dm === 0 && hasBond('freeload')) { do_ += 3; de += 3; }
+    if (dm === 0 && hasBond('freeload')) { do_ += 4; de += 3; }
 
-    // 情绪共振（温和版）：余额告急或疲惫时扣心态，神反转小幅加心态
-    let moodNote = '';
+    // 情绪共振（穷/饿焦虑持续拉低心态，让心态真正成为致命防线）
     if (res.lucky) do_ += 2;
-    if (res.earn && dm >= 15) do_ += 2;
-    if (state.money < 25) { do_ -= 2; moodNote += '（余额告急焦虑 -2心态）'; }
-    if (state.energy < 30) { do_ -= 2; moodNote += '（又累又饿崩溃 -2心态）'; }
+    if (state.money < 30) { do_ -= 3; stateNotes.push('余额告急-3心态'); }
+    if (state.energy < 35) { do_ -= 3; stateNotes.push('又累又饿-3心态'); }
+    const moodNote = stateNotes.length ? `（${stateNotes.join('，')}）` : '';
 
-    // 按难度扣除每日基础消耗
+    // 按难度扣除每日基础消耗（体力与心态平衡）
     const isHard = state.mode === 'hard';
     const baseCost = isHard ? (hasTalent('r1') ? -2.5 : -4) : (hasTalent('r1') ? -1 : -2.5);
     dm = Math.round((dm + baseCost) * 10) / 10;
     de -= isHard ? (hasBond('soldier') ? 3 : 5) : (hasBond('soldier') ? 1 : 2);
-    do_ -= isHard ? 3 : 2;
+    do_ -= isHard ? 5 : 3;
 
     if (dm < 0) state.totalSpent += Math.abs(dm);
     if (dm > 0) state.totalEarned += dm;
