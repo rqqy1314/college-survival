@@ -72,23 +72,46 @@
 
   .hero-header {
     text-align: center;
-    padding: 4px 0 2px;
+    padding: 6px 0 2px;
     display: none;
   }
   .hero-header.show { display: block; }
+  .hero-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(244, 63, 94, 0.18);
+    border: 1px solid rgba(251, 113, 133, 0.5);
+    color: #fda4af;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
   .hero-title {
-    font-size: 28px;
+    font-size: 33px;
     font-weight: 900;
-    letter-spacing: -0.5px;
-    background: linear-gradient(135deg, #ffffff 0%, #fde047 55%, #fb7185 100%);
+    letter-spacing: -0.6px;
+    background: linear-gradient(135deg, #ffffff 0%, #fde047 50%, #fb7185 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 4px 16px rgba(250, 204, 21, 0.25));
   }
-  .hero-sub {
-    margin-top: 4px;
-    font-size: 12.5px;
-    color: #94a3b8;
+  .hero-pills {
+    margin-top: 7px;
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .hero-pill {
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 10.5px;
     font-weight: 700;
+    color: #cbd5e1;
   }
 
   .top-strip {
@@ -204,9 +227,17 @@
   .bag-items { flex: 1; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-start; }
   .item-chip {
     padding: 2px 7px; border-radius: 999px;
-    background: rgba(250, 204, 21, 0.15); border: 1px solid rgba(250, 204, 21, 0.4);
-    color: #fef08a; font-size: 10.5px; font-weight: 700;
+    background: rgba(250, 204, 21, 0.18); border: 1px solid rgba(250, 204, 21, 0.55);
+    color: #fef08a; font-size: 10.5px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 0 8px rgba(250, 204, 21, 0.2);
   }
+  .item-chip:active { transform: scale(0.94); }
+  .action-pill {
+    padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(52, 211, 153, 0.55);
+    background: rgba(16, 185, 129, 0.18); color: #6ee7b7;
+    font-size: 10.5px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+  }
+  .action-pill:disabled { opacity: 0.35; }
   .item-empty { font-size: 10.5px; color: #64748b; }
 
   .history-btn {
@@ -440,8 +471,13 @@
 
 <div class="app">
   <div class="hero-header show" id="hero-header">
+    <div class="hero-badge">🔥 爆款大学生月底生存模拟</div>
     <div class="hero-title">《100块活一个月》</div>
-    <div class="hero-sub">大学生生存模拟 · 抽 3 个天赋，用最后 ¥100 硬扛 30 天</div>
+    <div class="hero-pills">
+      <span class="hero-pill">💸 开局仅剩¥100</span>
+      <span class="hero-pill">🎲 42天赋·6羁绊</span>
+      <span class="hero-pill">🏆 14结局图鉴</span>
+    </div>
   </div>
 
   <div class="top-strip" id="top-strip">
@@ -471,6 +507,7 @@
   <div class="bag-row" id="bag-bar">
     <span class="bag-label">🎒</span>
     <div class="bag-items" id="bag-items"><span class="item-empty">暂无道具</span></div>
+    <button class="action-pill" id="active-act-btn">⚡ 行动(3)</button>
     <button class="codex-btn" id="codex-btn">🏆 图鉴</button>
     <button class="history-btn" id="history-btn">📜 历程 (0)</button>
   </div>
@@ -510,6 +547,20 @@
   <div class="poster-tip">📸 长按下方海报保存，发评论区/朋友圈炫耀！</div>
   <img id="poster-img" alt="战绩海报" />
   <button class="history-close" id="poster-close" style="padding:8px 22px;font-size:13px;">关闭海报</button>
+</div>
+
+<!-- 主动日程行动弹窗 -->
+<div class="history-modal" id="action-modal">
+  <div class="history-box">
+    <div class="history-head">
+      <span id="action-head-text">⚡ 主动安排日程（剩余 3 次）</span>
+      <button class="history-close" id="action-close">关闭</button>
+    </div>
+    <div style="font-size:11.5px;color:#94a3b8;text-align:left;line-height:1.5;">不用干等随机发牌！你可以随时主动出击控钱控血（不消耗天数）：</div>
+    <button class="choice-btn" id="act-work-btn"><div class="choice-key">🛵</div><div class="choice-text"><div class="choice-main">接一单校园急送跑腿</div><div class="choice-sub">立刻 +¥16 ｜ 消耗 12 体力</div></div></button>
+    <button class="choice-btn" id="act-sleep-btn"><div class="choice-key">🛌</div><div class="choice-text"><div class="choice-main">回宿舍锁门狠狠补一觉</div><div class="choice-sub">立刻 +18 体力 ｜ +8 心态</div></div></button>
+    <button class="choice-btn" id="act-cat-btn"><div class="choice-key">🐱</div><div class="choice-text"><div class="choice-main">去操场撸校猫 + 听歌散心</div><div class="choice-sub">立刻 +18 心态 ｜ +5 体力</div></div></button>
+  </div>
 </div>
 
 <!-- 12结局图鉴抽屉 -->
@@ -569,6 +620,13 @@
   const codexClose = document.getElementById('codex-close');
   const codexHeadText = document.getElementById('codex-head-text');
   const codexGrid = document.getElementById('codex-grid');
+  const activeActBtn = document.getElementById('active-act-btn');
+  const actionModal = document.getElementById('action-modal');
+  const actionClose = document.getElementById('action-close');
+  const actionHeadText = document.getElementById('action-head-text');
+  const actWorkBtn = document.getElementById('act-work-btn');
+  const actSleepBtn = document.getElementById('act-sleep-btn');
+  const actCatBtn = document.getElementById('act-cat-btn');
 
   // 12种结局图鉴定义（本地永久存档）
   const CODEX_LIST = [
@@ -731,10 +789,38 @@
   }
   fxLoop();
 
-  // 音效 + 纯离线合成轻快校园 Lo-Fi BGM
-  let muted = false, audioCtx = null, bgmTimer = null, bgmStep = 0;
-  const BGM_MELODY = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.0, 698.46, 523.25, 659.25, 783.99, 1046.5, 987.77, 783.99, 659.25, 587.33];
-  const BGM_BASS   = [130.81, 130.81, 174.61, 174.61, 196.0, 196.0, 130.81, 164.81];
+  // 音效 + 4套动态情绪 BGM（日常轻快 / 危急Boss紧张 / 通关欢庆 / 失败悲凉）
+  let muted = false, audioCtx = null, bgmTimer = null, bgmStep = 0, bgmMode = 'normal';
+  const BGM_TRACKS = {
+    normal: {
+      ms: 380, wave: 'triangle',
+      mel: [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.0, 698.46, 523.25, 659.25, 783.99, 1046.5, 987.77, 783.99, 659.25, 587.33],
+      bass: [130.81, 130.81, 174.61, 174.61, 196.0, 196.0, 130.81, 164.81]
+    },
+    danger: {
+      ms: 230, wave: 'sawtooth',
+      mel: [329.63, 311.13, 329.63, 392.0, 329.63, 311.13, 293.66, 246.94],
+      bass: [110.0, 110.0, 103.83, 103.83]
+    },
+    win: {
+      ms: 280, wave: 'triangle',
+      mel: [523.25, 659.25, 783.99, 1046.5, 880.0, 1046.5, 1174.66, 1318.51],
+      bass: [130.81, 196.0, 174.61, 261.63]
+    },
+    fail: {
+      ms: 520, wave: 'sine',
+      mel: [392.0, 349.23, 329.63, 293.66, 261.63, 246.94, 220.0, 196.0],
+      bass: [110.0, 98.0, 87.31, 82.41]
+    }
+  };
+
+  function setBGMMode(mode) {
+    if (bgmMode === mode) return;
+    bgmMode = mode;
+    bgmStep = 0;
+    if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+    if (!muted && audioCtx) startBGM();
+  }
 
   function ensureAudio() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -744,32 +830,31 @@
 
   function startBGM() {
     if (bgmTimer) return;
+    const track = BGM_TRACKS[bgmMode] || BGM_TRACKS.normal;
     bgmTimer = setInterval(() => {
       if (muted || !audioCtx || audioCtx.state !== 'running') return;
       try {
         const now = audioCtx.currentTime;
-        // 柔和主旋律
         const mOsc = audioCtx.createOscillator(), mGain = audioCtx.createGain();
-        mOsc.type = 'triangle';
-        mOsc.frequency.setValueAtTime(BGM_MELODY[bgmStep % BGM_MELODY.length], now);
-        mGain.gain.setValueAtTime(0.018, now);
-        mGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.34);
+        mOsc.type = track.wave;
+        mOsc.frequency.setValueAtTime(track.mel[bgmStep % track.mel.length], now);
+        mGain.gain.setValueAtTime(bgmMode === 'danger' ? 0.012 : 0.018, now);
+        mGain.gain.exponentialRampToValueAtTime(0.0008, now + (track.ms / 1000) * 0.9);
         mOsc.connect(mGain); mGain.connect(audioCtx.destination);
-        mOsc.start(now); mOsc.stop(now + 0.35);
+        mOsc.start(now); mOsc.stop(now + (track.ms / 1000) * 0.92);
 
-        // 每两拍加一个温暖低音
         if (bgmStep % 2 === 0) {
           const bOsc = audioCtx.createOscillator(), bGain = audioCtx.createGain();
           bOsc.type = 'sine';
-          bOsc.frequency.setValueAtTime(BGM_BASS[(bgmStep / 2) % BGM_BASS.length], now);
+          bOsc.frequency.setValueAtTime(track.bass[(bgmStep / 2) % track.bass.length], now);
           bGain.gain.setValueAtTime(0.022, now);
-          bGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.65);
+          bGain.gain.exponentialRampToValueAtTime(0.0008, now + (track.ms / 1000) * 1.6);
           bOsc.connect(bGain); bGain.connect(audioCtx.destination);
-          bOsc.start(now); bOsc.stop(now + 0.66);
+          bOsc.start(now); bOsc.stop(now + (track.ms / 1000) * 1.65);
         }
         bgmStep += 1;
       } catch (_) {}
-    }, 380);
+    }, track.ms);
   }
 
   muteBtn.addEventListener('pointerdown', (e) => {
@@ -1117,31 +1202,48 @@
     10: {
       isBoss: true, tag: '🌪️ Day 10 · 期中 Boss 战', emoji: '📝', title: '全校体测 1000 米 + 突击期中',
       desc: '第十天迎来魔鬼周！上午刚跑完 1000 米体测，下午突击期中考试，体力心态双重暴击！',
-      a: { main: '花 12 块买功能饮料 + 营养餐硬扛', fn: () => ({ m: -12, e: +16, o: +12, log: 'Day10 Boss战稳健补给顺利过关', msg: '补给拉满！体测满分、期中稳过，室友直呼内行！' }) },
-      b: { main: '一分不花，纯靠意志力死撑到底！', fn: () => ({ m: 0, e: -20, o: -8, lucky: true, log: 'Day10 Boss战0元硬扛魔鬼周', msg: '虽然累到怀疑人生，但一分钱没花硬扛过去了！' }) }
+      a: { main: '花 12 块买功能饮料 + 营养餐硬扛', fn: () => ({ m: -12, e: +16, o: +12, log: '期中Boss战稳健补给顺利过关', msg: '补给拉满！体测满分、期中稳过，室友直呼内行！' }) },
+      b: { main: '一分不花，纯靠意志力死撑到底！', fn: () => ({ m: 0, e: -20, o: -8, lucky: true, log: '期中Boss战0元硬扛魔鬼周', msg: '虽然累到怀疑人生，但一分钱没花硬扛过去了！' }) }
     },
     20: {
       isBoss: true, tag: '🌪️ Day 20 · 双十一 Boss 战', emoji: '🛍️', title: '双十一零点 + 校园美食节',
       desc: '熬到第二十天，全校都在逛美食节、拼双十一满减，你的钱包和理智正遭受史诗级考验！',
-      a: { main: '反手去美食节帮摊主吆喝打工 3 小时', fn: () => ({ m: +28, e: -18, o: +10, earn: true, lucky: true, log: 'Day20 双十一美食节反向打工赚 ¥28', msg: '✨ 别人花钱你赚钱！嗓子喊哑了但现结 ¥28 还蹭了烤冷面！' }) },
+      a: { main: '反手去美食节帮摊主吆喝打工 3 小时', fn: () => ({ m: +28, e: -18, o: +10, earn: true, lucky: true, log: '双十一美食节反向打工赚 ¥28', msg: '✨ 别人花钱你赚钱！嗓子喊哑了但现结 ¥28 还蹭了烤冷面！' }) },
       b: { main: '彻底放飞一次，花 20 块逛吃解压', fn: () => ({ m: -20, e: +22, o: +26, msg: '烤冷面配冰粉，积攒 20 天的委屈瞬间烟消云散！' }) }
     },
     30: {
-      isBoss: true, tag: '🌪️ Day 30 · 终极决战', emoji: '🏆', title: '月底最后一夜：寝室狂欢局',
+      isBoss: true, tag: '🌪️ Day 30 · 月底终极决战', emoji: '🏆', title: '月底最后一夜：寝室狂欢局',
       desc: '明天生活费就到账！室友们提议今晚 AA 吃顿大餐庆祝活过地狱一个月！',
-      a: { main: '豪气 AA 18 块，体面庆祝通关！', fn: () => ({ m: -18, e: +20, o: +25, lucky: true, log: 'Day30 终极决战豪气AA完美收官', msg: '✨ 敬自己一杯！明天又是满血复活的一条好汉！' }) },
+      a: { main: '豪气 AA 18 块，体面庆祝通关！', fn: () => ({ m: -18, e: +20, o: +25, lucky: true, log: '月底终极决战豪气AA完美收官', msg: '✨ 敬自己一杯！明天又是满血复活的一条好汉！' }) },
       b: { main: '守住最后一块钱，笑着看大家吃', fn: () => ({ m: 0, e: +5, o: +8, msg: '绝不倒在黎明前！保住余额冲击最高评级！' }) }
     }
   };
 
+  // 3 条跨天因果连续剧支线（前期埋下伏笔，几天后自动触发爽文后续）
+  const FOLLOWUP_EVENTS = {
+    ex_revenge: {
+      tag: '🔥 连续剧后续 · 打脸爽文', emoji: '💘', title: '前任在表白墙挂你反被全校群嘲！',
+      desc: '几天前你霸气拉黑借钱前任，对方恼羞成怒在表白墙发小作文黑你，结果室友直接甩出聊天记录实锤！全校都在夸你人间清醒！',
+      a: { main: '淡定发条“谢邀，已屏蔽”收割赞美', fn: () => ({ m: 0, e: +8, o: +26, lucky: true, log: '表白墙反转打脸前任全校力挺', msg: '✨ 评论区 500 条力挺！还有学姐私信夸你帅，心态直接起飞！' }) },
+      b: { main: '顺手在评论区挂出自己的闲鱼二手书', fn: () => ({ m: +22, e: +4, o: +16, earn: true, lucky: true, log: '借表白墙热度清光闲鱼狂赚 ¥22', msg: '✨ 流量变现鬼才！吃瓜群众顺手把你挂的旧书全秒了，进账 ¥22！' }) }
+    },
+    flip_stall: {
+      tag: '📈 连续剧后续 · 倒爷进阶', emoji: '💰', title: '宿舍楼下摆摊大甩卖邀请',
+      desc: '听说你前几天靠倒卖二手赚了一笔，隔壁寝室哥们拉你今晚去宿舍楼下摆个小地摊清闲置！',
+      a: { main: '出摊 2 小时，低买高卖大赚一笔', fn: () => ({ m: +26, e: -14, o: +14, earn: true, lucky: true, log: '宿舍楼下摆摊2小时狂揽 ¥26', msg: '✨ 生意火爆！两小时净赚 ¥26，室友尊称你一声“校园巴菲特”！' }) },
+      b: { main: '不折腾了，收点摊位分红躺平', fn: () => ({ m: +10, e: +6, o: +8, earn: true, msg: '稳稳拿了 ¥10 分红还省了体力，舒服！' }) }
+    }
+  };
+
   let state = {
-    phase: 'prologue', // prologue | draft | play | end
+    phase: 'prologue', // prologue | mode | draft | play | end
     mode: 'normal', // normal | hard | coward
     prologue: null,
     day: 1, money: 100, energy: 80, mood: 75,
     talents: [], bonds: [], bag: [], logs: [], history: [], queue: [],
     luckyCount: 0, totalSpent: 0, totalEarned: 0, revived: false,
-    rerollsLeft: 3, draftPool: [], selectedIds: [], lockedIds: []
+    rerollsLeft: 3, draftPool: [], selectedIds: [], lockedIds: [],
+    activeLeft: 3, pendingFollowups: [], triggeredFollowups: new Set()
   };
 
   function getMaxLocks() { return state.mode === 'coward' ? 3 : state.mode === 'normal' ? 1 : 0; }
@@ -1202,9 +1304,25 @@
         ? `<span class="mini-t t-blue">已选 ${state.selectedIds.length}/3</span>`
         : `<span class="mini-t t-red">${state.prologue ? state.prologue.name : '苦主开局'}</span>`;
 
-    bagItemsEl.innerHTML = state.bag.length
-      ? state.bag.map((id) => `<span class="item-chip">${ITEMS[id].icon} ${ITEMS[id].name}</span>`).join('')
-      : '<span class="item-empty">暂无道具</span>';
+    bagItemsEl.innerHTML = '';
+    if (!state.bag.length) {
+      bagItemsEl.innerHTML = '<span class="item-empty">暂无道具</span>';
+    } else {
+      state.bag.forEach((id, idx) => {
+        const chip = document.createElement('button');
+        chip.className = 'item-chip';
+        chip.type = 'button';
+        chip.textContent = `${ITEMS[id].icon}${ITEMS[id].name}·点用`;
+        chip.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          if (state.phase !== 'play') return;
+          useBagItemNow(id, idx);
+        });
+        bagItemsEl.appendChild(chip);
+      });
+    }
+    activeActBtn.textContent = `⚡ 行动(${state.activeLeft})`;
+    activeActBtn.disabled = state.activeLeft <= 0 || state.phase !== 'play';
     historyBtn.textContent = `📜 历程 (${state.history.length})`;
   }
 
@@ -1241,7 +1359,60 @@
     else sceneAvatar.textContent = fallbackEmoji;
   }
 
-  // 1. 开局苦主惨案序章（支持普通 / 地狱双难度选择）
+  // 随时主动点击使用背包道具（彻底解决道具烂在包里的问题）
+  function useBagItemNow(id, idx) {
+    state.bag.splice(idx, 1);
+    let dm = 0, de = 0, do_ = 0, msg = '';
+    if (id === 'noodle') { de = hasTalent('b2') ? 32 : 22; do_ = 8; msg = '🍜 随时开泡！热腾腾的泡面救了你的命！'; }
+    else if (id === 'powerbank') { dm = 14 + (hasTalent('y3') ? 6 : 0); do_ = 6; msg = `🔋 在宿舍群出租充电宝，秒赚 ¥${dm}！`; }
+    else if (id === 'notes') { dm = 16 + (hasTalent('y3') ? 6 : 0); do_ = 8; msg = `📚 把学霸笔记挂闲鱼秒出，狂赚 ¥${dm}！`; }
+    else if (id === 'coupon') { dm = -5; de = 22; do_ = 12; msg = '🎫 用5折券去食堂吃顿好的，满血复活！'; }
+    else if (id === 'bikecard') { dm = 8; de = 6; do_ = 6; msg = '🚲 免费骑车顺路帮代取快递，白赚 ¥8！'; }
+
+    state.money = Math.round((state.money + dm) * 10) / 10;
+    state.energy = Math.min(100, state.energy + de);
+    state.mood = Math.min(100, state.mood + do_);
+    if (dm > 0) state.totalEarned += dm;
+    if (dm < 0) state.totalSpent += Math.abs(dm);
+    if (dm !== 0) spawnFloat(cardMoney, `${dm > 0 ? '+' : ''}¥${dm}`, dm > 0);
+    if (de !== 0) spawnFloat(cardEnergy, `+${de}`, true);
+    if (do_ !== 0) spawnFloat(cardMood, `+${do_}`, true);
+    sfx('lucky'); burst(22, ['#fde047', '#34d399', '#38bdf8']);
+    feedbackBanner.className = 'feedback-banner show lucky';
+    feedbackBanner.textContent = msg;
+    renderHUD();
+  }
+
+  // 主动日程行动弹窗（每局3次，提升策略自由度）
+  activeActBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (state.activeLeft <= 0 || state.phase !== 'play') return;
+    sfx('tap');
+    actionHeadText.textContent = `⚡ 主动安排日程（剩余 ${state.activeLeft} 次）`;
+    actionModal.classList.add('open');
+  });
+  actionClose.addEventListener('pointerdown', (e) => { e.preventDefault(); actionModal.classList.remove('open'); });
+  function doActiveAction(dm, de, do_, msg) {
+    if (state.activeLeft <= 0) return;
+    state.activeLeft -= 1;
+    actionModal.classList.remove('open');
+    state.money = Math.round((state.money + dm) * 10) / 10;
+    state.energy = Math.min(100, state.energy + de);
+    state.mood = Math.min(100, state.mood + do_);
+    if (dm > 0) state.totalEarned += dm;
+    if (dm !== 0) spawnFloat(cardMoney, `+¥${dm}`, true);
+    if (de !== 0) spawnFloat(cardEnergy, `${de > 0 ? '+' : ''}${de}`, de > 0);
+    if (do_ !== 0) spawnFloat(cardMood, `+${do_}`, true);
+    sfx('lucky');
+    feedbackBanner.className = 'feedback-banner show lucky';
+    feedbackBanner.textContent = msg;
+    renderHUD();
+  }
+  actWorkBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); doActiveAction(16, -12, 2, '🛵 主动接单校园急送，立刻进账 ¥16！'); });
+  actSleepBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); doActiveAction(0, 18, 8, '🛌 锁门狠睡一下午，体力 +18 心态 +8！'); });
+  actCatBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); doActiveAction(0, 5, 18, '🐱 操场撸校猫听歌散心，心态 +18！'); });
+
+  // 1. 开局苦主惨案序章（支持普通 / 地狱 / 懦夫三难度）
   function showPrologue(defaultMode = 'normal') {
     const p = PROLOGUES[rnd(0, PROLOGUES.length - 1)];
     state = {
@@ -1249,9 +1420,11 @@
       day: 1, money: 100, energy: defaultMode === 'hard' ? 68 : 80, mood: defaultMode === 'hard' ? 65 : 75,
       talents: [], bonds: [], bag: [], logs: [], history: [], queue: [],
       luckyCount: 0, totalSpent: 0, totalEarned: 0, revived: false,
-      rerollsLeft: 3, draftPool: [], selectedIds: []
+      rerollsLeft: 3, draftPool: [], selectedIds: [], lockedIds: [],
+      activeLeft: 3, pendingFollowups: [], triggeredFollowups: new Set()
     };
     bondBanner.classList.remove('show');
+    setBGMMode('normal');
     renderHUD();
     popCard('tragic');
 
@@ -1589,8 +1762,8 @@
     if (isWin && state.mode === 'hard' && unlockCodex('win_hard')) isNewUnlock = true;
     renderHUD();
     popCard(isWin ? 'lucky' : 'tragic');
-    if (isWin) { sfx('lucky'); burst(75, ['#fde047', '#34d399', '#38bdf8', '#fb7185']); }
-    else sfx('bad');
+    if (isWin) { setBGMMode('win'); sfx('lucky'); burst(75, ['#fde047', '#34d399', '#38bdf8', '#fb7185']); }
+    else { setBGMMode('fail'); sfx('bad'); }
 
     sceneTag.className = 'scene-tag ' + (isWin ? 'gold' : 'red');
     sceneTag.textContent = (isNewUnlock ? '🆕 新解锁图鉴 · ' : '') + badge;
@@ -1798,11 +1971,21 @@
     deltaPills.innerHTML = pills.join('');
     feedbackBanner.classList.remove('show');
 
+    // 触发跨天因果连续剧埋点
+    if (ev.title.includes('前任') && pickLabel.includes('拉黑') && !state.triggeredFollowups.has('ex_revenge')) {
+      state.triggeredFollowups.add('ex_revenge');
+      state.pendingFollowups.push('ex_revenge');
+    }
+    if ((ev.title.includes('二手') || ev.title.includes('旧耳机')) && dm > 0 && !state.triggeredFollowups.has('flip_stall')) {
+      state.triggeredFollowups.add('flip_stall');
+      state.pendingFollowups.push('flip_stall');
+    }
+
     const willEnd = state.money < 0 || state.energy <= 0 || state.mood <= 0 || state.day >= MAX_DAYS;
     choicesEl.innerHTML = '';
     const nextBtn = document.createElement('button');
     nextBtn.className = 'choice-btn cta';
-    nextBtn.textContent = willEnd ? '🏁 查看最终结局' : `👉 进入 Day ${state.day + 1}`;
+    nextBtn.textContent = willEnd ? '🏁 查看月度最终结局' : `👉 进入 Day ${state.day + 1}`;
     nextBtn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       sfx('tap');
@@ -1814,7 +1997,11 @@
 
   function pickNextEvent() {
     if (BOSS_EVENTS[state.day]) return BOSS_EVENTS[state.day];
-    return state.queue[state.day - 1];
+    if (state.pendingFollowups.length && state.day > 3) {
+      const fk = state.pendingFollowups.shift();
+      if (FOLLOWUP_EVENTS[fk]) return FOLLOWUP_EVENTS[fk];
+    }
+    return state.queue[state.day - 1] || state.queue[0];
   }
 
   function renderTurn() {
@@ -1841,6 +2028,8 @@
     }
 
     const ev = pickNextEvent();
+    const isDanger = ev.isBoss || state.money < 20 || state.energy < 25 || state.mood < 25;
+    setBGMMode(isDanger ? 'danger' : 'normal');
     renderHUD();
     popCard(ev.isBoss ? 'boss' : '');
     sceneTag.className = 'scene-tag' + (ev.isBoss ? ' red' : '');
