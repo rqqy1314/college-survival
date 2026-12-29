@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>100块活一个月 · 大学生生存挑战</title>
 <style>
-  * {
+* {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
@@ -1304,19 +1304,62 @@
         ? `<span class="mini-t t-blue">已选 ${state.selectedIds.length}/3</span>`
         : `<span class="mini-t t-red">${state.prologue ? state.prologue.name : '苦主开局'}</span>`;
 
+    // 小红书版专用：道具/信息确认弹窗（不依赖浏览器原生 confirm）
+    function showItemConfirmModal(title, lines, confirmText, onConfirm) {
+      let mask = document.getElementById('xhs-item-modal');
+      if (!mask) {
+        mask = document.createElement('div');
+        mask.id = 'xhs-item-modal';
+        mask.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(5,8,18,0.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px;';
+        document.body.appendChild(mask);
+      }
+      mask.innerHTML = `
+        <div style="width:100%;max-width:340px;background:#11182c;border:2px solid #fde047;border-radius:18px;padding:18px 16px;text-align:center;color:#f8fafc;box-shadow:0 16px 40px rgba(0,0,0,0.6);">
+          <div style="font-size:16px;font-weight:900;color:#fde047;margin-bottom:10px;">${title}</div>
+          <div style="font-size:13px;line-height:1.65;color:#cbd5e1;margin-bottom:16px;">${lines.map((l) => `<div>${l}</div>`).join('')}</div>
+          <div style="display:flex;gap:10px;">
+            <button id="xhs-m-cancel" type="button" style="flex:1;padding:10px 0;border-radius:12px;border:1px solid #64748b;background:rgba(100,116,139,0.25);color:#e2e8f0;font-size:13px;font-weight:800;cursor:pointer;">先留着</button>
+            <button id="xhs-m-ok" type="button" style="flex:1;padding:10px 0;border-radius:12px;border:1px solid #6ee7b7;background:#10b981;color:#ffffff;font-size:13px;font-weight:900;cursor:pointer;">${confirmText}</button>
+          </div>
+        </div>
+      `;
+      mask.style.display = 'flex';
+      document.getElementById('xhs-m-cancel').onclick = () => { mask.style.display = 'none'; };
+      document.getElementById('xhs-m-ok').onclick = () => { mask.style.display = 'none'; if (onConfirm) onConfirm(); };
+    }
+
     bagItemsEl.innerHTML = '';
     if (!state.bag.length) {
       bagItemsEl.innerHTML = '<span class="item-empty">暂无道具</span>';
     } else {
-      state.bag.forEach((id, idx) => {
+      const counts = {};
+      state.bag.forEach((id) => { counts[id] = (counts[id] || 0) + 1; });
+      Object.keys(counts).forEach((id) => {
+        const it = ITEMS[id];
+        if (!it) return;
+        const cnt = counts[id];
         const chip = document.createElement('button');
         chip.className = 'item-chip';
         chip.type = 'button';
-        chip.textContent = `${ITEMS[id].icon}${ITEMS[id].name}·点用`;
+        chip.textContent = `${it.icon}${it.name}×${cnt}`;
         chip.addEventListener('pointerdown', (e) => {
           e.preventDefault();
           if (state.phase !== 'play') return;
-          useBagItemNow(id, idx);
+          const idx = state.bag.indexOf(id);
+          if (idx < 0) return;
+          const eff = [];
+          if (it.m) eff.push(`余额 ${it.m > 0 ? '+' : ''}¥${it.m}`);
+          if (it.e) eff.push(`体力 ${it.e > 0 ? '+' : ''}${it.e}`);
+          if (it.o) eff.push(`心态 ${it.o > 0 ? '+' : ''}${it.o}`);
+          showItemConfirmModal(
+            `使用道具：${it.icon} ${it.name}（剩余 ${cnt} 个）`,
+            [
+              `作用效果：${it.desc || eff.join(' / ') || '关键时刻保命神器'}`,
+              '提示：不消耗当前天数，每次使用仅消耗 1 个。确定现在使用吗？'
+            ],
+            '确定使用',
+            () => useBagItemNow(id, idx)
+          );
         });
         bagItemsEl.appendChild(chip);
       });
@@ -1784,8 +1827,19 @@
       <div class="summary-item">总花销 / 总赚取<b>-¥${state.totalSpent.toFixed(0)} / +¥${state.totalEarned.toFixed(0)}</b></div>
     `;
     const commentText = buildEndingComment(isWin);
+    // 小红书专属：省钱人格称号 + 暖心忠告
+    const persona = isWin
+      ? (state.money >= 150 ? '💎 人格称号：#宿舍巴菲特（财务自由预备役）'
+        : state.mood >= 75 ? '🌸 人格称号：#松弛感省钱天花板（既省钱又开心）'
+        : '🔥 人格称号：#极限卡线求生王（意志力拉满）')
+      : (state.money < 0 ? '💸 人格称号：#月底吃土慈善家（生活费蒸发大师）'
+        : state.energy <= 0 ? '🛌 人格称号：#脆皮早八特种兵（求你好好吃饭）'
+        : '🧋 人格称号：#报复性消费冠军（心态碎了一地）');
+    const warmTip = isWin
+      ? '💡 暖心寄语：能把 100 块精打细算活成传奇的人，以后面对生活里的任何难关也一定能稳稳扛过去！快截图发小红书评论区晒晒你的人格称号！'
+      : '💡 温馨忠告：省钱是为了把日子过好，现实里生活费到账记得先留出月底保命钱，但也别太委屈自己，吃饱睡好稳住心态才最重要！';
     endingComment.style.display = 'block';
-    endingComment.textContent = commentText;
+    endingComment.innerHTML = `<div style="color:#fde047;font-weight:900;margin-bottom:6px;">${persona}</div><div>${commentText}</div><div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(250,204,21,0.12);border:1px solid rgba(250,204,21,0.4);color:#fef08a;font-size:11.5px;line-height:1.5;">${warmTip}</div>`;
     endingLog.style.display = 'block';
     const saveTip = isNewUnlock ? `<br><span style="color:#7dd3fc;">🔑 首次解锁已自动存本地！换设备/清缓存前记得点「🏆 图鉴」复制存档码防丢失。</span>` : '';
     endingLog.innerHTML = (state.logs.length
@@ -1910,9 +1964,13 @@
       const idx = state.bag.indexOf(res.useItem);
       if (idx > -1) state.bag.splice(idx, 1);
     }
-    if (res.addItem && !state.bag.includes(res.addItem) && state.bag.length < 3) {
-      state.bag.push(res.addItem);
-      gainedItemName = `${ITEMS[res.addItem].icon} ${ITEMS[res.addItem].name}`;
+    if (res.addItem && ITEMS[res.addItem]) {
+      const uniqueTypes = new Set(state.bag).size;
+      if (state.bag.includes(res.addItem) || uniqueTypes < 4) {
+        state.bag.push(res.addItem);
+        const nowCnt = state.bag.filter((x) => x === res.addItem).length;
+        gainedItemName = `${ITEMS[res.addItem].icon} ${ITEMS[res.addItem].name} (现有×${nowCnt})`;
+      }
     }
     if (res.log) state.logs.push(`Day ${state.day} ${res.log}`);
 
@@ -1995,8 +2053,33 @@
     choicesEl.appendChild(nextBtn);
   }
 
+  // 小红书专属机制：每 7 天触发一次「宿舍月底盲盒」
+  function buildWeeklyBlindBox(day) {
+    return {
+      tag: `🎁 小红书专属 · 第 ${day} 天宿舍盲盒`,
+      emoji: '🎁',
+      title: '宿管阿姨/室友送来一个神秘月底盲盒！',
+      desc: '每周限定一次的隐藏奇遇！里面可能藏着巨额校园卡余额、稀有道具，也可能是一张突击查寝整改单……你敢拆吗？',
+      a: {
+        main: '搏一搏！直接拆开神秘盲盒',
+        fn: () => {
+          const r = Math.random();
+          if (r < 0.35) return { m: 22, e: 8, o: 16, lucky: true, msg: '欧皇附体！拆出室友塞的 ¥22 红包和零食，直接原地起飞！' };
+          if (r < 0.68) return { m: 6, e: 12, o: 18, lucky: true, addItem: 'noodle', msg: '拆出豪华泡面大礼包 + ¥6 零钱，心态直接拉满！' };
+          if (r < 0.85) return { m: 0, e: 20, o: 12, lucky: true, addItem: 'coupon', msg: '拆出食堂 5 折神券 + 能量饮料，体力暴涨！' };
+          return { m: -5, e: -8, o: -6, msg: '居然是宿管突击查寝提醒单！手忙脚乱收拾半天还罚了 ¥5 卫生费……' };
+        }
+      },
+      b: {
+        main: '稳健党：不赌运气，直接领保底餐券',
+        fn: () => ({ m: 8, e: 10, o: 6, lucky: true, msg: '稳稳拿走 ¥8 食堂补助券，顺便蹭了顿热乎饭，真香！' })
+      }
+    };
+  }
+
   function pickNextEvent() {
     if (BOSS_EVENTS[state.day]) return BOSS_EVENTS[state.day];
+    if (state.day > 0 && state.day % 7 === 0) return buildWeeklyBlindBox(state.day);
     if (state.pendingFollowups.length && state.day > 3) {
       const fk = state.pendingFollowups.shift();
       if (FOLLOWUP_EVENTS[fk]) return FOLLOWUP_EVENTS[fk];
@@ -2090,7 +2173,7 @@
     });
   }
 
-  showPrologue();
+  try { showPrologue(); } catch (err) { var d = document.getElementById('sceneDesc'); if (d) d.textContent = '启动异常: ' + (err && err.message ? err.message : String(err)); }
 })();
 </script>
 </body>
